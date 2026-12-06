@@ -1,0 +1,73 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Your week</p>
+      <h1>Plans</h1>
+    </div>
+    <a class="btn primary small" routerLink="/plans/new"><app-icon name="plus" [size]="16" /> New plan</a>
+  </header>
+
+  @if (error(); as message) {
+    <p class="form-error" role="alert">{{ message }}</p>
+  }
+
+  @if (plans.value(); as list) {
+    @if (list.length === 0) {
+      <div class="card empty">
+        <h2>No plans yet</h2>
+        <p>Create a plan with 1 to 7 training days a week. You can change it any time.</p>
+        <a class="btn primary" routerLink="/plans/new"><app-icon name="plus" [size]="16" /> Create a plan</a>
+      </div>
+    } @else {
+      <ul class="list">
+        @for (p of list; track p.id) {
+          <li class="card plan" [class.active]="p.isActive">
+            <div class="top">
+              <div>
+                <h2>{{ p.name }}</h2>
+                <p class="muted">{{ p.daysPerWeek }} {{ p.daysPerWeek === 1 ? 'day' : 'days' }} per week</p>
+              </div>
+              @if (p.isActive) {
+                <span class="chip active-chip"><app-icon name="check" [size]="14" /> Active</span>
+              }
+            </div>
+            <div class="days">
+              @for (d of p.dayNames; track $index) {
+                <span class="chip">{{ d }}</span>
+              }
+            </div>
+            @if (confirm() === p.id) {
+              <div class="confirm" role="alertdialog" [attr.aria-label]="'Delete ' + p.name">
+                <p><strong>Delete “{{ p.name }}”?</strong> Past workouts stay in your history.</p>
+                <div class="actions">
+                  <button type="button" class="btn danger small" (click)="remove(p.id)">Delete</button>
+                  <button type="button" class="btn ghost small" (click)="confirm.set(null)">Keep</button>
+                </div>
+              </div>
+            } @else {
+              <div class="actions">
+                <a class="btn secondary small" [routerLink]="['/plans', p.id]"><app-icon name="edit" [size]="15" /> Edit</a>
+                @if (!p.isActive) {
+                  <button type="button" class="btn secondary small" [disabled]="busy() === p.id" (click)="activate(p.id)">
+                    Make active
+                  </button>
+                }
+                <button type="button" class="btn ghost small del" [attr.aria-label]="'Delete ' + p.name"
+                  (click)="confirm.set(p.id)">
+                  <app-icon name="trash" [size]="16" />
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+  } @else if (plans.isLoading()) {
+    <div class="skeleton" style="height: 160px"></div>
+  } @else if (plans.error()) {
+    <div class="card empty">
+      <h2>Couldn’t load plans</h2>
+      <button type="button" class="btn secondary" (click)="plans.reload()">Retry</button>
+    </div>
+  }
+</div>

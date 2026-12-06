@@ -1,0 +1,177 @@
+<div class="page">
+  <header class="page-head">
+    <div class="title">
+      <a class="icon-btn" [routerLink]="done() ? '/history' : '/'" [attr.aria-label]="done() ? 'Back to history' : 'Back to today'">
+        <app-icon name="chevron-left" />
+      </a>
+      <div>
+        @if (workout.value(); as w) {
+          <p class="eyebrow">{{ fmt.long(w.date) }}</p>
+          <h1>{{ w.dayName ?? 'Workout' }}</h1>
+        } @else {
+          <p class="eyebrow">Workout</p>
+          <h1>&nbsp;</h1>
+        }
+      </div>
+    </div>
+    @if (!done()) {
+      <p class="save" aria-live="polite">
+        @switch (saveState()) {
+          @case ('saving') { Saving… }
+          @case ('saved') { <app-icon name="check" [size]="14" /> Saved }
+          @case ('error') { <span class="err">Not saved</span> }
+        }
+      </p>
+    }
+  </header>
+
+  @if (workout.error()) {
+    <div class="card empty">
+      <h2>Workout not found</h2>
+      <p>It may have been deleted.</p>
+      <a class="btn secondary" routerLink="/">Back to today</a>
+    </div>
+  } @else if (!workout.hasValue()) {
+    <div class="skeleton" style="height: 120px"></div>
+    <div class="skeleton" style="height: 260px"></div>
+  } @else {
+    <section class="summary card" [class.complete]="done()" aria-label="Workout summary">
+      @if (done()) {
+        <p class="eyebrow">Workout complete</p>
+      }
+      <dl>
+        <div>
+          <dt>Sets</dt>
+          <dd>{{ progress().done }}@if (!done()) {<span class="of">/{{ progress().total }}</span>}</dd>
+        </div>
+        <div>
+          <dt>Volume</dt>
+          <dd>{{ fmt.compact(progress().volume) }}<span class="of"> kg</span></dd>
+        </div>
+        @if (duration(); as d) {
+          <div>
+            <dt>Time</dt>
+            <dd>{{ d }}<span class="of"> min</span></dd>
+          </div>
+        }
+      </dl>
+      @if (!done()) {
+        <div class="bar" role="progressbar" aria-label="Sets completed" [attr.aria-valuenow]="progress().done"
+          aria-valuemin="0" [attr.aria-valuemax]="progress().total">
+          <span [style.width.%]="progress().total ? (progress().done / progress().total) * 100 : 0"></span>
+        </div>
+      }
+    </section>
+
+    @for (e of exercises(); track e.exerciseId; let ei = $index) {
+      <section class="card exercise" [attr.aria-labelledby]="'ex-' + ei">
+        <header>
+          <h2 [id]="'ex-' + ei">{{ e.name }}</h2>
+          @if (e.target) {
+            <span class="target">{{ e.target }}</span>
+          }
+        </header>
+        @if (e.last; as last) {
+          <p class="eyebrow">Last time · {{ fmt.relative(last.date) }}</p>
+        }
+
+        @if (editable()) {
+          <div class="sets" role="table" [attr.aria-label]="e.name + ' sets'">
+            <div class="row head" role="row">
+              <span role="columnheader">Set</span>
+              <span role="columnheader">Last</span>
+              <span role="columnheader">kg</span>
+              <span role="columnheader">Reps</span>
+              <span role="columnheader"><span class="visually-hidden">Done</span></span>
+            </div>
+            @for (s of e.sets; track $index; let si = $index) {
+              <div class="row" role="row" [class.done]="s.done">
+                <span class="num" role="cell">{{ si + 1 }}</span>
+                <span class="prev" role="cell">{{ lastSet(e, si) ?? '—' }}</span>
+                <span role="cell">
+                  <input class="num-input" type="number" inputmode="decimal" min="0" step="0.5"
+                    [value]="s.weight ?? ''" [attr.aria-label]="'Set ' + (si + 1) + ' weight in kg'"
+                    (change)="setValue(ei, si, 'weight', $any($event.target).value)" />
+                </span>
+                <span role="cell">
+                  <input class="num-input" type="number" inputmode="numeric" min="0" step="1"
+                    [value]="s.reps ?? ''" [attr.aria-label]="'Set ' + (si + 1) + ' reps'"
+                    (change)="setValue(ei, si, 'reps', $any($event.target).value)" />
+                </span>
+                <span role="cell">
+                  <button type="button" class="tick" [class.on]="s.done" [attr.aria-pressed]="s.done"
+                    [attr.aria-label]="'Mark set ' + (si + 1) + ' as done'" (click)="toggle(ei, si)">
+                    <app-icon name="check" [size]="18" />
+                  </button>
+                </span>
+              </div>
+            }
+          </div>
+          <div class="set-actions">
+            <button type="button" class="btn ghost small" (click)="addSet(ei)">
+              <app-icon name="plus" [size]="16" /> Add set
+            </button>
+            @if (e.sets.length > 1) {
+              <button type="button" class="btn ghost small" (click)="removeSet(ei)">Remove last</button>
+            }
+          </div>
+        } @else {
+          @if (e.sets.length === 0 || !e.sets[0]!.done) {
+            <p class="muted">Skipped</p>
+          } @else {
+            <ol class="logged">
+              @for (s of e.sets; track $index) {
+                @if (s.done) {
+                  <li>
+                    <span class="num">{{ $index + 1 }}</span>
+                    <strong>{{ fmt.number(s.weight ?? 0) }} kg</strong>
+                    <span class="muted">× {{ s.reps }}</span>
+                  </li>
+                }
+              }
+            </ol>
+          }
+        }
+      </section>
+    }
+
+    @if (error(); as message) {
+      <p class="form-error" role="alert">{{ message }}</p>
+    }
+
+    <div class="actions">
+      @if (!done()) {
+        <button type="button" class="btn primary block" [disabled]="busy() !== null || progress().done === 0" (click)="finish()">
+          <app-icon name="check" [size]="18" /> {{ busy() === 'finish' ? 'Saving…' : 'Finish workout' }}
+        </button>
+        @if (progress().done === 0) {
+          <p class="muted hint">Tick at least one set to finish.</p>
+        }
+      } @else if (editing()) {
+        <button type="button" class="btn primary block" [disabled]="busy() !== null" (click)="saveEdits()">
+          {{ busy() === 'finish' ? 'Saving…' : 'Save changes' }}
+        </button>
+        <button type="button" class="btn ghost block" (click)="editing.set(false); workout.reload()">Cancel</button>
+      } @else {
+        <a class="btn primary block" routerLink="/">Back to today</a>
+        <button type="button" class="btn secondary block" (click)="editing.set(true)">
+          <app-icon name="edit" [size]="16" /> Edit sets
+        </button>
+      }
+
+      @if (confirmDiscard()) {
+        <div class="confirm card" role="alertdialog" aria-labelledby="discard-title">
+          <p id="discard-title"><strong>Delete this workout?</strong> All logged sets will be removed.</p>
+          <div>
+            <button type="button" class="btn danger small" [disabled]="busy() !== null" (click)="discard()">Delete</button>
+            <button type="button" class="btn ghost small" (click)="confirmDiscard.set(false)">Keep</button>
+          </div>
+        </div>
+      } @else {
+        <button type="button" class="btn ghost block discard" (click)="confirmDiscard.set(true)">
+          <app-icon name="trash" [size]="16" /> {{ done() ? 'Delete workout' : 'Discard workout' }}
+        </button>
+      }
+    </div>
+  }
+</div>

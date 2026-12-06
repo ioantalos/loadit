@@ -1,0 +1,103 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { AuthService } from '../../core/auth.service';
+import { ThemeService, type ThemeMode } from '../../core/theme.service';
+import { IconComponent } from '../../shared/ui/icon.component';
+import { SegmentedComponent, type SegmentOption } from '../../shared/ui/segmented.component';
+
+@Component({
+  selector: 'app-settings-page',
+  imports: [IconComponent, SegmentedComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="page">
+      <header class="page-head">
+        <div>
+          <p class="eyebrow">Account</p>
+          <h1>Settings</h1>
+        </div>
+      </header>
+
+      @if (auth.user(); as user) {
+        <section class="card profile" aria-label="Profile">
+          <span class="avatar" aria-hidden="true">{{ user.name.charAt(0).toUpperCase() }}</span>
+          <div>
+            <strong>{{ user.name }}</strong>
+            <span class="muted">{{ user.email }}</span>
+          </div>
+        </section>
+      }
+
+      <section class="card" aria-labelledby="appearance">
+        <h2 id="appearance" class="eyebrow">Appearance</h2>
+        <app-segmented [options]="themes" [(value)]="theme.mode" label="Theme" />
+      </section>
+
+      <section class="card" aria-labelledby="units">
+        <h2 id="units" class="eyebrow">Units</h2>
+        <p class="muted">Weights are in kilograms.</p>
+      </section>
+
+      <button type="button" class="btn secondary block" [disabled]="signingOut()" (click)="signOut()">
+        <app-icon name="logout" [size]="18" /> {{ signingOut() ? 'Signing out…' : 'Sign out' }}
+      </button>
+    </div>
+  `,
+  styles: `
+    .card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .profile {
+      flex-direction: row;
+      align-items: center;
+      gap: 16px;
+
+      div {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+
+      strong {
+        font-size: 1.125rem;
+      }
+
+      .muted {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+    .avatar {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--inverse);
+      color: var(--on-inverse);
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+  `,
+})
+export class SettingsPageComponent {
+  protected readonly auth = inject(AuthService);
+  protected readonly theme = inject(ThemeService);
+  private readonly router = inject(Router);
+  protected readonly signingOut = signal(false);
+
+  protected readonly themes: SegmentOption<ThemeMode>[] = [
+    { value: 'system', label: 'System' },
+    { value: 'light', label: 'Light' },
+    { value: 'dark', label: 'Dark' },
+  ];
+
+  protected async signOut(): Promise<void> {
+    this.signingOut.set(true);
+    await this.auth.signOut();
+    await this.router.navigateByUrl('/login');
+  }
+}

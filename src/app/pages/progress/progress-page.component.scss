@@ -1,0 +1,100 @@
+@use '../../../styles/tokens' as *;
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.hero {
+  gap: $space-2;
+}
+
+.big {
+  font-size: clamp(3rem, 14vw, 4rem);
+  line-height: 1;
+  @include number;
+  letter-spacing: -0.05em;
+
+  span {
+    font-size: 1.25rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--text-3);
+  }
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: $space-2;
+  margin-top: $space-3;
+
+  app-stat-tile {
+    background: var(--surface-2);
+    box-shadow: none;
+  }
+}
+
+.picker {
+  display: flex;
+  gap: $space-2;
+  margin: 0 (-$space-5);
+  padding: 2px $space-5;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.pill {
+  flex: none;
+  min-height: 36px;
+  padding: 0 $space-4;
+  border: 1px solid var(--border);
+  border-radius: $pill;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+
+  &.active {
+    background: var(--inverse);
+    border-color: var(--inverse);
+    color: var(--on-inverse);
+  }
+}
+
+.ex-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: $space-2;
+
+  div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: $space-3;
+    border-radius: $radius;
+    background: var(--surface-2);
+  }
+
+  strong {
+    font-size: 1.125rem;
+    @include number;
+  }
+}
+
+.change {
+  font-size: 0.875rem;
+
+  strong {
+    color: var(--text);
+  }
+}
+
+.empty h3 {
+  font-size: 1.25rem;
+}

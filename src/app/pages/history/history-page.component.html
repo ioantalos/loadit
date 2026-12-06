@@ -1,0 +1,70 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">All trainings</p>
+      <h1>History</h1>
+    </div>
+  </header>
+
+  @if (items().length === 0 && loading()) {
+    @for (i of [1, 2, 3]; track i) {
+      <div class="skeleton" style="height: 84px"></div>
+    }
+  } @else if (items().length === 0 && error()) {
+    <div class="card empty">
+      <h2>Couldn’t load history</h2>
+      <p>{{ error() }}</p>
+      <button type="button" class="btn secondary" (click)="load()">Retry</button>
+    </div>
+  } @else if (items().length === 0) {
+    <div class="card empty">
+      <h2>No trainings yet</h2>
+      <p>Finished workouts show up here, with every set you logged.</p>
+      <a class="btn primary" routerLink="/">Go to today</a>
+    </div>
+  } @else {
+    @for (g of groups(); track g.label) {
+      <section class="group" [attr.aria-label]="g.label">
+        <div class="group-head">
+          <h2 class="eyebrow">{{ g.label }}</h2>
+          <span class="eyebrow">{{ g.items.length }} × · {{ fmt.compact(g.volume) }} kg</span>
+        </div>
+        <ul>
+          @for (w of g.items; track w.id) {
+            <li>
+              <a class="item card" [routerLink]="['/workout', w.id]">
+                <span class="date" aria-hidden="true">
+                  <small>{{ weekday(w.date) }}</small>
+                  <strong>{{ dayOfMonth(w.date) }}</strong>
+                </span>
+                <span class="body">
+                  <strong>{{ w.dayName ?? 'Workout' }}<span class="visually-hidden">, {{ fmt.short(w.date) }}</span></strong>
+                  <span class="meta">
+                    {{ w.exerciseCount }} {{ w.exerciseCount === 1 ? 'exercise' : 'exercises' }} · {{ w.setCount }} {{ w.setCount === 1 ? 'set' : 'sets' }}
+                    @if (w.durationMin) {
+                      · {{ w.durationMin }} min
+                    }
+                  </span>
+                </span>
+                <span class="volume">
+                  <strong>{{ fmt.compact(w.volume) }}</strong>
+                  <small>kg</small>
+                </span>
+                <app-icon name="chevron-right" [size]="18" class="chev" />
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (error(); as message) {
+      <p class="form-error" role="alert">{{ message }}</p>
+    }
+    @if (cursor()) {
+      <button type="button" class="btn secondary block" [disabled]="loading()" (click)="load()">
+        {{ loading() ? 'Loading…' : 'Load more' }}
+      </button>
+    }
+  }
+</div>

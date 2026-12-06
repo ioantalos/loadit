@@ -1,0 +1,9 @@
+.env*
+!.env.example
+inspo
+.idea
+.vscode
+.angular
+dist
+scripts
+proxy.conf.json

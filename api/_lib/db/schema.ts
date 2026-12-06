@@ -1,0 +1,204 @@
+import { relations, sql } from 'drizzle-orm';
+import {
+  boolean,
+  date,
+  doublePrecision,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
+
+const id = () =>
+  text()
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID());
+const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow();
+const updatedAt = () =>
+  timestamp({ withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date());
+
+// Better Auth core tables
+export const user = pgTable('user', {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  email: text().notNull().unique(),
+  emailVerified: boolean().notNull().default(false),
+  image: text(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const session = pgTable(
+  'session',
+  {
+    id: text().primaryKey(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    token: text().notNull().unique(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    ipAddress: text(),
+    userAgent: text(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+  },
+  (t) => [index().on(t.userId)],
+);
+
+export const account = pgTable(
+  'account',
+  {
+    id: text().primaryKey(),
+    accountId: text().notNull(),
+    providerId: text().notNull(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    accessToken: text(),
+    refreshToken: text(),
+    idToken: text(),
+    accessTokenExpiresAt: timestamp({ withTimezone: true }),
+    refreshTokenExpiresAt: timestamp({ withTimezone: true }),
+    scope: text(),
+    password: text(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.userId)],
+);
+
+export const verification = pgTable(
+  'verification',
+  {
+    id: text().primaryKey(),
+    identifier: text().notNull(),
+    value: text().notNull(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.identifier)],
+);
+
+// App tables
+export const exercises = pgTable(
+  'exercises',
+  {
+    id: id(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('exercises_user_name_unique').on(t.userId, sql`lower(${t.name})`)],
+);
+
+export const plans = pgTable(
+  'plans',
+  {
+    id: id(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    daysPerWeek: integer().notNull(),
+    isActive: boolean().notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index().on(t.userId),
+    uniqueIndex('plans_one_active_per_user').on(t.userId).where(sql`${t.isActive}`),
+  ],
+);
+
+export const planDays = pgTable(
+  'plan_days',
+  {
+    id: id(),
+    planId: text()
+      .notNull()
+      .references(() => plans.id, { onDelete: 'cascade' }),
+    weekday: integer().notNull(),
+    name: text().notNull(),
+    position: integer().notNull(),
+  },
+  (t) => [index().on(t.planId)],
+);
+
+export const planExercises = pgTable(
+  'plan_exercises',
+  {
+    id: id(),
+    planDayId: text()
+      .notNull()
+      .references(() => planDays.id, { onDelete: 'cascade' }),
+    exerciseId: text()
+      .notNull()
+      .references(() => exercises.id, { onDelete: 'cascade' }),
+    targetSets: integer().notNull(),
+    targetReps: integer().notNull(),
+    targetWeight: doublePrecision(),
+    position: integer().notNull(),
+  },
+  (t) => [index().on(t.planDayId)],
+);
+
+export const workoutStatus = pgEnum('workout_status', ['in_progress', 'done']);
+
+export const workouts = pgTable(
+  'workouts',
+  {
+    id: id(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    planDayId: text().references(() => planDays.id, { onDelete: 'set null' }),
+    dayName: text(),
+    date: date({ mode: 'string' }).notNull(),
+    status: workoutStatus().notNull().default('in_progress'),
+    startedAt: createdAt(),
+    completedAt: timestamp({ withTimezone: true }),
+    notes: text(),
+  },
+  (t) => [index().on(t.userId, t.date)],
+);
+
+export const workoutSets = pgTable(
+  'workout_sets',
+  {
+    id: id(),
+    workoutId: text()
+      .notNull()
+      .references(() => workouts.id, { onDelete: 'cascade' }),
+    exerciseId: text()
+      .notNull()
+      .references(() => exercises.id, { onDelete: 'cascade' }),
+    setNumber: integer().notNull(),
+    reps: integer().notNull(),
+    weight: doublePrecision().notNull(),
+  },
+  (t) => [index().on(t.workoutId), index().on(t.exerciseId)],
+);
+
+export const plansRelations = relations(plans, ({ many }) => ({ days: many(planDays) }));
+export const planDaysRelations = relations(planDays, ({ one, many }) => ({
+  plan: one(plans, { fields: [planDays.planId], references: [plans.id] }),
+  exercises: many(planExercises),
+}));
+export const planExercisesRelations = relations(planExercises, ({ one }) => ({
+  day: one(planDays, { fields: [planExercises.planDayId], references: [planDays.id] }),
+  exercise: one(exercises, { fields: [planExercises.exerciseId], references: [exercises.id] }),
+}));
+export const workoutsRelations = relations(workouts, ({ many }) => ({ sets: many(workoutSets) }));
+export const workoutSetsRelations = relations(workoutSets, ({ one }) => ({
+  workout: one(workouts, { fields: [workoutSets.workoutId], references: [workouts.id] }),
+  exercise: one(exercises, { fields: [workoutSets.exerciseId], references: [exercises.id] }),
+}));

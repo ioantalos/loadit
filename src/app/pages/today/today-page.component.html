@@ -1,0 +1,120 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">{{ dateLabel }}</p>
+      <h1>{{ greeting() }}</h1>
+    </div>
+    <a class="icon-btn settings" routerLink="/settings" aria-label="Settings">
+      <app-icon name="user" />
+    </a>
+  </header>
+
+  @if (today.isLoading() && !today.hasValue()) {
+    <div class="skeleton" style="height: 260px"></div>
+  } @else if (today.error()) {
+    <div class="card empty">
+      <h2>Couldn’t load today</h2>
+      <p>Check your connection and try again.</p>
+      <button type="button" class="btn secondary" (click)="today.reload()">Retry</button>
+    </div>
+  } @else if (today.value(); as t) {
+    @switch (t.kind) {
+      @case ('no-plan') {
+        <section class="card hero empty-hero">
+          <p class="eyebrow">Get started</p>
+          <h2>Build your training plan</h2>
+          <p class="muted">Pick how many days a week you train, name each day and add your exercises.</p>
+          <a class="btn primary" routerLink="/plans/new"><app-icon name="plus" [size]="18" /> Create a plan</a>
+        </section>
+      }
+      @case ('rest') {
+        <section class="card hero">
+          <p class="eyebrow">Today · {{ t.planName }}</p>
+          <p class="tag rest">Rest day</p>
+          <p class="muted">Recover, eat well, sleep. Your muscles grow today.</p>
+          @if (t.next; as next) {
+            <div class="next">
+              <span class="eyebrow">Next training</span>
+              <strong>{{ next.dayName }}</strong>
+              <span class="muted">{{ fmt.relative(next.date) }} · {{ next.exerciseCount }} {{ next.exerciseCount === 1 ? 'exercise' : 'exercises' }}</span>
+            </div>
+          }
+        </section>
+      }
+      @case ('training') {
+        <section class="card hero" aria-labelledby="today-day">
+          <p class="eyebrow">Today · {{ t.planName }}</p>
+          <h2 class="tag" id="today-day">{{ t.day.name }}</h2>
+          <div class="chips">
+            <span class="chip"><app-icon name="layers" [size]="14" /> {{ t.exercises.length }} {{ t.exercises.length === 1 ? 'exercise' : 'exercises' }}</span>
+            <span class="chip"><app-icon name="timer" [size]="14" /> {{ totalSets() }} sets</span>
+            @if (t.workout?.status === 'done') {
+              <span class="chip done"><app-icon name="check" [size]="14" /> Done</span>
+            }
+          </div>
+
+          @if (error(); as message) {
+            <p class="form-error" role="alert">{{ message }}</p>
+          }
+
+          @if (t.workout?.status === 'done') {
+            <a class="btn secondary block" [routerLink]="['/workout', t.workout!.id]">View today’s workout</a>
+          } @else {
+            <button type="button" class="btn primary block" [disabled]="starting()" (click)="start()">
+              <app-icon name="play" [size]="16" />
+              {{ t.workout ? 'Continue workout' : starting() ? 'Starting…' : 'Start workout' }}
+            </button>
+          }
+
+          <ol class="exercises">
+            @for (e of t.exercises; track e.id) {
+              <li>
+                <div class="ex-head">
+                  <strong>{{ e.name }}</strong>
+                  <span class="target">
+                    {{ e.targetSets }} × {{ e.targetReps }}@if (e.targetWeight !== null) { · {{ fmt.number(e.targetWeight) }} kg }
+                  </span>
+                </div>
+                @if (e.last; as last) {
+                  <p class="last">
+                    <span class="eyebrow">Last · {{ fmt.relative(last.date) }}</span>
+                    <span class="sets">{{ lastSummary(last) }}</span>
+                  </p>
+                } @else {
+                  <p class="last"><span class="eyebrow">First time</span></p>
+                }
+              </li>
+            }
+          </ol>
+        </section>
+      }
+    }
+  }
+
+  <section aria-label="Last 30 days">
+    <div class="tiles">
+      @if (stats.value(); as s) {
+        <app-stat-tile icon="flame" label="workouts" [value]="fmt.number(s.workouts.value)"
+          [rawValue]="s.workouts.value" [previous]="s.workouts.previous" />
+        <app-stat-tile icon="layers" label="sets" [value]="fmt.number(s.sets.value)" [rawValue]="s.sets.value"
+          [previous]="s.sets.previous" />
+        <app-stat-tile icon="plans" label="kg volume" [value]="fmt.compact(s.volume.value)"
+          [rawValue]="s.volume.value" [previous]="s.volume.previous" />
+      } @else {
+        @for (i of [1, 2, 3]; track i) {
+          <div class="skeleton" style="height: 104px"></div>
+        }
+      }
+    </div>
+  </section>
+
+  @if (stats.value(); as s) {
+    <section class="card" aria-labelledby="consistency">
+      <div class="card-head">
+        <h2 id="consistency" class="eyebrow">Last 12 weeks</h2>
+        <a routerLink="/history" class="link">History <app-icon name="chevron-right" [size]="14" /></a>
+      </div>
+      <app-dot-heatmap [days]="s.days" [today]="date" />
+    </section>
+  }
+</div>

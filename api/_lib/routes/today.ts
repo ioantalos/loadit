@@ -1,0 +1,58 @@
+import { and, desc, eq } from 'drizzle-orm';
+import { Hono } from 'hono';
+import type { NextTraining, Plan, Today } from '../../../src/app/shared/validation/api.types.js';
+import { addDays, weekday } from '../dates.js';
+import { db, schema } from '../db/index.js';
+import { queryDate, type AppEnv } from '../http.js';
+import { lastPerformance } from '../last-performance.js';
+import { loadPlan } from './plans.js';
+
+function nextTraining(plan: Plan, date: string): NextTraining | null {
+  for (let i = 1; i <= 7; i++) {
+    const d = addDays(date, i);
+    const day = plan.days.find((p) => p.weekday === weekday(d));
+    if (day) return { date: d, dayName: day.name, exerciseCount: day.exercises.length };
+  }
+  return null;
+}
+
+export const todayRoutes = new Hono<AppEnv>().get('/', async (c) => {
+  const userId = c.get('userId');
+  const date = queryDate(c);
+  const plan = await loadPlan(userId, { active: true });
+  if (!plan) return c.json<Today>({ kind: 'no-plan' });
+
+  const next = nextTraining(plan, date);
+  const day = plan.days.find((d) => d.weekday === weekday(date));
+  if (!day) return c.json<Today>({ kind: 'rest', date, planName: plan.name, next });
+
+  const [workout] = await db
+    .select({ id: schema.workouts.id, status: schema.workouts.status })
+    .from(schema.workouts)
+    .where(
+      and(
+        eq(schema.workouts.userId, userId),
+        eq(schema.workouts.date, date),
+        eq(schema.workouts.planDayId, day.id),
+      ),
+    )
+    .orderBy(desc(schema.workouts.startedAt))
+    .limit(1);
+
+  const last = await lastPerformance(
+    userId,
+    day.exercises.map((e) => e.exerciseId),
+    date,
+    workout?.id ?? null,
+  );
+
+  return c.json<Today>({
+    kind: 'training',
+    date,
+    planName: plan.name,
+    day: { id: day.id, name: day.name, weekday: day.weekday },
+    exercises: day.exercises.map((e) => ({ ...e, last: last.get(e.exerciseId) ?? null })),
+    workout: workout ?? null,
+    next,
+  });
+});

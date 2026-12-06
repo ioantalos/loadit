@@ -1,0 +1,26 @@
+<a class="skip" href="#main">Skip to content</a>
+
+<nav class="nav" aria-label="Main">
+  <a class="logo" routerLink="/" aria-label="LoadIt, today">LOAD<span>IT</span></a>
+  <ul>
+    @for (item of nav; track item.path) {
+      <li>
+        <a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: item.exact }"
+          ariaCurrentWhenActive="page">
+          <app-icon [name]="item.icon" [size]="22" />
+          <span>{{ item.label }}</span>
+        </a>
+      </li>
+    }
+    <li class="settings-item">
+      <a routerLink="/settings" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <app-icon name="user" [size]="22" />
+        <span>Settings</span>
+      </a>
+    </li>
+  </ul>
+</nav>
+
+<main id="main" tabindex="-1">
+  <router-outlet />
+</main>

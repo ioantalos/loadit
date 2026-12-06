@@ -1,0 +1,48 @@
+import { sql } from 'drizzle-orm';
+import type { LastPerformance } from '../../src/app/shared/validation/api.types.js';
+import { db } from './db/index.js';
+
+interface Row extends Record<string, unknown> {
+  exercise_id: string;
+  date: string;
+  set_number: number;
+  reps: number;
+  weight: number;
+}
+
+/** Sets from the most recent finished workout (before or on `onOrBefore`) per exercise. */
+export async function lastPerformance(
+  userId: string,
+  exerciseIds: string[],
+  onOrBefore: string,
+  excludeWorkoutId: string | null,
+): Promise<Map<string, LastPerformance>> {
+  const result = new Map<string, LastPerformance>();
+  if (exerciseIds.length === 0) return result;
+  const { rows } = await db.execute<Row>(sql`
+    with latest as (
+      select distinct on (ws.exercise_id) ws.exercise_id, w.id as workout_id, w.date
+      from workout_sets ws
+      join workouts w on w.id = ws.workout_id
+      where w.user_id = ${userId}
+        and w.status = 'done'
+        and w.date <= ${onOrBefore}
+        and w.id <> ${excludeWorkoutId ?? ''}
+        and ws.exercise_id in (${sql.join(
+          exerciseIds.map((id) => sql`${id}`),
+          sql`, `,
+        )})
+      order by ws.exercise_id, w.date desc, w.completed_at desc nulls last
+    )
+    select l.exercise_id, l.date::text as date, s.set_number, s.reps, s.weight
+    from latest l
+    join workout_sets s on s.workout_id = l.workout_id and s.exercise_id = l.exercise_id
+    order by l.exercise_id, s.set_number
+  `);
+  for (const r of rows) {
+    const entry = result.get(r.exercise_id) ?? { date: r.date, sets: [] };
+    entry.sets.push({ exerciseId: r.exercise_id, setNumber: r.set_number, reps: r.reps, weight: Number(r.weight) });
+    result.set(r.exercise_id, entry);
+  }
+  return result;
+}

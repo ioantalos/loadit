@@ -1,0 +1,144 @@
+export interface Exercise {
+  id: string;
+  name: string;
+}
+
+export interface PlanExercise {
+  id: string;
+  exerciseId: string;
+  name: string;
+  targetSets: number;
+  targetReps: number;
+  targetWeight: number | null;
+}
+
+export interface PlanDay {
+  id: string;
+  weekday: number;
+  name: string;
+  exercises: PlanExercise[];
+}
+
+export interface Plan {
+  id: string;
+  name: string;
+  daysPerWeek: number;
+  isActive: boolean;
+  createdAt: string;
+  days: PlanDay[];
+}
+
+export interface PlanSummary {
+  id: string;
+  name: string;
+  daysPerWeek: number;
+  isActive: boolean;
+  dayNames: string[];
+}
+
+export interface LoggedSet {
+  exerciseId: string;
+  setNumber: number;
+  reps: number;
+  weight: number;
+}
+
+export interface LastPerformance {
+  date: string;
+  sets: LoggedSet[];
+}
+
+export interface TodayExercise extends PlanExercise {
+  last: LastPerformance | null;
+}
+
+export type WorkoutStatus = 'in_progress' | 'done';
+
+export interface WorkoutRef {
+  id: string;
+  status: WorkoutStatus;
+}
+
+export interface NextTraining {
+  date: string;
+  dayName: string;
+  exerciseCount: number;
+}
+
+export type Today =
+  | { kind: 'no-plan' }
+  | {
+      kind: 'training';
+      date: string;
+      planName: string;
+      day: { id: string; name: string; weekday: number };
+      exercises: TodayExercise[];
+      workout: WorkoutRef | null;
+      next: NextTraining | null;
+    }
+  | { kind: 'rest'; date: string; planName: string; next: NextTraining | null };
+
+export interface WorkoutSummary {
+  id: string;
+  date: string;
+  dayName: string | null;
+  status: WorkoutStatus;
+  exerciseCount: number;
+  setCount: number;
+  volume: number;
+  durationMin: number | null;
+}
+
+export interface WorkoutExercise {
+  exerciseId: string;
+  name: string;
+  targetSets: number | null;
+  targetReps: number | null;
+  targetWeight: number | null;
+  sets: LoggedSet[];
+  last: LastPerformance | null;
+}
+
+export interface WorkoutDetail {
+  id: string;
+  date: string;
+  dayName: string | null;
+  planDayId: string | null;
+  status: WorkoutStatus;
+  startedAt: string;
+  completedAt: string | null;
+  notes: string | null;
+  exercises: WorkoutExercise[];
+}
+
+export interface Page<T> {
+  items: T[];
+  nextCursor: string | null;
+}
+
+export interface StatDelta {
+  value: number;
+  previous: number;
+}
+
+export interface StatsSummary {
+  workouts: StatDelta;
+  sets: StatDelta;
+  volume: StatDelta;
+  days: { date: string; trained: boolean }[];
+  weekly: { weekStart: string; volume: number; workouts: number }[];
+}
+
+export interface ExercisePoint {
+  date: string;
+  topWeight: number;
+  topReps: number;
+  e1rm: number;
+  volume: number;
+}
+
+export interface ExerciseStats {
+  exercise: Exercise;
+  points: ExercisePoint[];
+  best: { weight: number; e1rm: number } | null;
+}

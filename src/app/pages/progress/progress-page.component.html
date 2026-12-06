@@ -1,0 +1,96 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Last 30 days</p>
+      <h1>Progress</h1>
+    </div>
+  </header>
+
+  @if (summary.value(); as s) {
+    <section class="hero card" aria-labelledby="volume-title">
+      <p class="eyebrow" id="volume-title">Total volume · 30 days</p>
+      <p class="big">{{ fmt.compact(s.volume.value) }}<span> kg</span></p>
+      <p class="muted">
+        {{ s.workouts.value }} workouts · {{ s.sets.value }} sets
+        @if (s.workouts.value) {
+          · about {{ fmt.compact(s.volume.value / s.workouts.value) }} kg per session
+        }
+      </p>
+      <div class="tiles">
+        <app-stat-tile icon="flame" label="workouts" [value]="fmt.number(s.workouts.value)"
+          [rawValue]="s.workouts.value" [previous]="s.workouts.previous" />
+        <app-stat-tile icon="layers" label="sets" [value]="fmt.number(s.sets.value)" [rawValue]="s.sets.value"
+          [previous]="s.sets.previous" />
+        <app-stat-tile icon="plans" label="kg volume" [value]="fmt.compact(s.volume.value)"
+          [rawValue]="s.volume.value" [previous]="s.volume.previous" />
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="weekly-title">
+      <h2 class="eyebrow" id="weekly-title">Weekly volume · 12 weeks</h2>
+      <app-line-chart class="weekly-chart" [points]="weeklyPoints()" [height]="160" [format]="kgCompact"
+        ariaLabel="Weekly training volume over the last 12 weeks" />
+    </section>
+  } @else if (summary.isLoading()) {
+    <div class="skeleton" style="height: 240px"></div>
+  }
+
+  <section class="card" aria-labelledby="exercise-title">
+    <h2 class="eyebrow" id="exercise-title">By exercise</h2>
+
+    @if (exercises.value(); as list) {
+      @if (list.length === 0) {
+        <div class="empty">
+          <h3>Nothing to chart yet</h3>
+          <p>Finish a workout and your progress per exercise appears here.</p>
+          <a class="btn secondary" routerLink="/">Go to today</a>
+        </div>
+      } @else {
+        <div class="picker" role="listbox" aria-label="Exercise">
+          @for (e of list; track e.id) {
+            <button type="button" role="option" class="pill" [class.active]="e.id === selected()"
+              [attr.aria-selected]="e.id === selected()" (click)="select(e.id)">{{ e.name }}</button>
+          }
+        </div>
+
+        <app-segmented [options]="metrics" [(value)]="metric" label="Metric" />
+
+        @if (detail.value(); as d) {
+          <div class="ex-stats">
+            <div>
+              <span class="eyebrow">Best set</span>
+              <strong>{{ d.best ? kg(d.best.weight) : '—' }}</strong>
+            </div>
+            <div>
+              <span class="eyebrow">Best est. 1RM</span>
+              <strong>{{ d.best ? kg(d.best.e1rm) : '—' }}</strong>
+            </div>
+            <div>
+              <span class="eyebrow">Sessions</span>
+              <strong>{{ d.points.length }}</strong>
+            </div>
+          </div>
+          @if (exerciseChange(); as c) {
+            <p class="change muted">
+              From {{ metric() === 'volume' ? kgCompact(c.first) : kg(c.first) }} to
+              <strong>{{ metric() === 'volume' ? kgCompact(c.last) : kg(c.last) }}</strong>
+            </p>
+          }
+          <app-line-chart [points]="exercisePoints()" [height]="200" [format]="metric() === 'volume' ? kgCompact : kg"
+            [ariaLabel]="d.exercise.name + ' progress'" />
+        } @else {
+          <div class="skeleton" style="height: 260px"></div>
+        }
+      }
+    } @else if (exercises.isLoading()) {
+      <div class="skeleton" style="height: 260px"></div>
+    }
+  </section>
+
+  @if (summary.value()) {
+    <section class="card" aria-labelledby="bars-title">
+      <h2 class="eyebrow" id="bars-title">Workouts per week</h2>
+      <app-bar-chart [points]="weeklyBars()" [height]="120" ariaLabel="Workouts per week over the last 12 weeks" />
+    </section>
+  }
+</div>

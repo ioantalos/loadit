@@ -1,0 +1,217 @@
+@use '../../../styles/tokens' as *;
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  min-width: 0;
+
+  h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.setup {
+  display: flex;
+  flex-direction: column;
+  gap: $space-5;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: $space-2;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.counts,
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.count,
+.weekday {
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: $pill;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-weight: 600;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &.active {
+    background: var(--inverse);
+    border-color: var(--inverse);
+    color: var(--on-inverse);
+  }
+}
+
+.count {
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.weekday {
+  font-size: 0.75rem;
+}
+
+.hint {
+  margin-top: $space-2;
+  font-size: 0.8125rem;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.day-head {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+}
+
+.weekday-badge {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: $pill;
+  background: var(--inverse);
+  color: var(--on-inverse);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.day-name {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: $radius-sm;
+  background: transparent;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+
+  &:focus {
+    outline: none;
+    border-color: var(--text);
+    border-style: solid;
+  }
+}
+
+.exercises {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exercise {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  padding-top: $space-3;
+  border-top: 1px dashed var(--border);
+
+  &:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .name {
+    font-weight: 600;
+  }
+}
+
+.targets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: $space-2;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    span {
+      font-size: 0.6875rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-3);
+    }
+
+    small {
+      text-transform: none;
+      letter-spacing: 0;
+    }
+  }
+
+  .input {
+    min-height: 44px;
+    padding: 0 $space-2;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @include up($bp-sm) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    align-items: end;
+  }
+}
+
+.row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  grid-column: 1 / -1;
+
+  @include up($bp-sm) {
+    grid-column: auto;
+  }
+}
+
+.mini {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: $pill;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 0.875rem;
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+
+.add {
+  align-self: flex-start;
+  margin-left: -$space-3;
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}

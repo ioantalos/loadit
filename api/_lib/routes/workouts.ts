@@ -1,0 +1,165 @@
+import { and, asc, count, countDistinct, desc, eq, sql, sum } from 'drizzle-orm';
+import { Hono } from 'hono';
+import { HTTPException } from 'hono/http-exception';
+import type { Page, WorkoutDetail, WorkoutExercise, WorkoutSummary } from '../../../src/app/shared/validation/api.types.js';
+import { workoutSaveInput, workoutStartInput, type WorkoutSaveInput } from '../../../src/app/shared/validation/gym.schema.js';
+import { db, schema } from '../db/index.js';
+import { ownedExerciseIds } from '../exercises.js';
+import { body, notFound, type AppEnv } from '../http.js';
+import { lastPerformance } from '../last-performance.js';
+
+const { workouts, workoutSets, planDays, planExercises, plans, exercises } = schema;
+const PAGE = 20;
+
+async function ownedWorkout(userId: string, id: string) {
+  const [w] = await db.select().from(workouts).where(and(eq(workouts.id, id), eq(workouts.userId, userId)));
+  return w ?? notFound('Workout not found.');
+}
+
+async function loadDetail(userId: string, id: string): Promise<WorkoutDetail> {
+  const w = await ownedWorkout(userId, id);
+  const sets = await db
+    .select({
+      exerciseId: workoutSets.exerciseId,
+      name: exercises.name,
+      setNumber: workoutSets.setNumber,
+      reps: workoutSets.reps,
+      weight: workoutSets.weight,
+    })
+    .from(workoutSets)
+    .innerJoin(exercises, eq(exercises.id, workoutSets.exerciseId))
+    .where(eq(workoutSets.workoutId, id))
+    .orderBy(asc(workoutSets.setNumber));
+  const targets = w.planDayId
+    ? await db
+        .select({
+          exerciseId: planExercises.exerciseId,
+          name: exercises.name,
+          targetSets: planExercises.targetSets,
+          targetReps: planExercises.targetReps,
+          targetWeight: planExercises.targetWeight,
+        })
+        .from(planExercises)
+        .innerJoin(exercises, eq(exercises.id, planExercises.exerciseId))
+        .where(eq(planExercises.planDayId, w.planDayId))
+        .orderBy(asc(planExercises.position))
+    : [];
+
+  const list: WorkoutExercise[] = targets.map((t) => ({ ...t, sets: [], last: null }));
+  for (const s of sets) {
+    let entry = list.find((e) => e.exerciseId === s.exerciseId);
+    if (!entry) {
+      entry = { exerciseId: s.exerciseId, name: s.name, targetSets: null, targetReps: null, targetWeight: null, sets: [], last: null };
+      list.push(entry);
+    }
+    entry.sets.push({ exerciseId: s.exerciseId, setNumber: s.setNumber, reps: s.reps, weight: s.weight });
+  }
+  const last = await lastPerformance(userId, list.map((e) => e.exerciseId), w.date, w.id);
+  for (const e of list) e.last = last.get(e.exerciseId) ?? null;
+
+  return {
+    id: w.id,
+    date: w.date,
+    dayName: w.dayName,
+    planDayId: w.planDayId,
+    status: w.status,
+    startedAt: w.startedAt.toISOString(),
+    completedAt: w.completedAt?.toISOString() ?? null,
+    notes: w.notes,
+    exercises: list,
+  };
+}
+
+async function saveSets(userId: string, id: string, input: WorkoutSaveInput, complete: boolean) {
+  await ownedWorkout(userId, id);
+  const owned = await ownedExerciseIds(userId, input.sets.map((s) => s.exerciseId));
+  if (input.sets.some((s) => !owned.has(s.exerciseId))) throw new HTTPException(400, { message: 'Unknown exercise.' });
+  const update: Partial<typeof workouts.$inferInsert> = {};
+  if (input.notes !== undefined) update.notes = input.notes;
+  if (complete) Object.assign(update, { status: 'done', completedAt: new Date() });
+  await db.batch([
+    db.delete(workoutSets).where(eq(workoutSets.workoutId, id)),
+    ...(input.sets.length ? [db.insert(workoutSets).values(input.sets.map((s) => ({ ...s, workoutId: id })))] : []),
+    ...(Object.keys(update).length ? [db.update(workouts).set(update).where(eq(workouts.id, id))] : []),
+  ]);
+}
+
+export const workoutRoutes = new Hono<AppEnv>()
+  .get('/', async (c) => {
+    const userId = c.get('userId');
+    const offset = Math.max(0, Number(c.req.query('cursor') ?? 0) || 0);
+    const rows = await db
+      .select({
+        id: workouts.id,
+        date: workouts.date,
+        dayName: workouts.dayName,
+        status: workouts.status,
+        startedAt: workouts.startedAt,
+        completedAt: workouts.completedAt,
+        exerciseCount: countDistinct(workoutSets.exerciseId),
+        setCount: count(workoutSets.id),
+        volume: sum(sql`${workoutSets.reps} * ${workoutSets.weight}`).mapWith(Number),
+      })
+      .from(workouts)
+      .leftJoin(workoutSets, eq(workoutSets.workoutId, workouts.id))
+      .where(and(eq(workouts.userId, userId), eq(workouts.status, 'done')))
+      .groupBy(workouts.id)
+      .orderBy(desc(workouts.date), desc(workouts.startedAt))
+      .limit(PAGE + 1)
+      .offset(offset);
+    const items: WorkoutSummary[] = rows.slice(0, PAGE).map((r) => ({
+      id: r.id,
+      date: r.date,
+      dayName: r.dayName,
+      status: r.status,
+      exerciseCount: r.exerciseCount,
+      setCount: r.setCount,
+      volume: r.volume ?? 0,
+      durationMin: r.completedAt ? Math.max(1, Math.round((r.completedAt.getTime() - r.startedAt.getTime()) / 60000)) : null,
+    }));
+    return c.json<Page<WorkoutSummary>>({ items, nextCursor: rows.length > PAGE ? String(offset + PAGE) : null });
+  })
+  .post('/', async (c) => {
+    const userId = c.get('userId');
+    const input = await body(c, workoutStartInput);
+    let dayName: string | null = null;
+    if (input.planDayId) {
+      const [day] = await db
+        .select({ name: planDays.name })
+        .from(planDays)
+        .innerJoin(plans, eq(plans.id, planDays.planId))
+        .where(and(eq(planDays.id, input.planDayId), eq(plans.userId, userId)));
+      if (!day) notFound('Plan day not found.');
+      dayName = day.name;
+      const [existing] = await db
+        .select({ id: workouts.id })
+        .from(workouts)
+        .where(and(eq(workouts.userId, userId), eq(workouts.date, input.date), eq(workouts.planDayId, input.planDayId)))
+        .limit(1);
+      if (existing) return c.json(await loadDetail(userId, existing.id));
+    }
+    const [created] = await db
+      .insert(workouts)
+      .values({ userId, planDayId: input.planDayId, dayName, date: input.date })
+      .returning({ id: workouts.id });
+    return c.json(await loadDetail(userId, created?.id ?? ''), 201);
+  })
+  .get('/:id', async (c) => c.json(await loadDetail(c.get('userId'), c.req.param('id'))))
+  .put('/:id', async (c) => {
+    const userId = c.get('userId');
+    await saveSets(userId, c.req.param('id'), await body(c, workoutSaveInput), false);
+    return c.json({ ok: true });
+  })
+  .post('/:id/complete', async (c) => {
+    const userId = c.get('userId');
+    const id = c.req.param('id');
+    await saveSets(userId, id, await body(c, workoutSaveInput), true);
+    return c.json(await loadDetail(userId, id));
+  })
+  .delete('/:id', async (c) => {
+    const userId = c.get('userId');
+    const id = c.req.param('id');
+    await ownedWorkout(userId, id);
+    await db.delete(workouts).where(eq(workouts.id, id));
+    return c.json({ ok: true });
+  });

@@ -1,0 +1,68 @@
+{
+  "name": "loadit",
+  "version": "0.1.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "concurrently -k -n api,web -c gray,blue \"npm:start:api\" \"npm:start:web\"",
+    "dev:full": "vercel dev --listen 3000",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "lint": "ng lint && tsc -p api/tsconfig.json --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:studio": "drizzle-kit studio",
+    "start:web": "ng serve",
+    "start:api": "tsx watch --clear-screen=false scripts/dev-api.ts"
+  },
+  "prettier": {
+    "printWidth": 100,
+    "singleQuote": true,
+    "overrides": [
+      {
+        "files": "*.html",
+        "options": {
+          "parser": "angular"
+        }
+      }
+    ]
+  },
+  "private": true,
+  "packageManager": "npm@10.9.4",
+  "dependencies": {
+    "@angular/common": "^21.0.0",
+    "@angular/compiler": "^21.0.0",
+    "@angular/core": "^21.0.0",
+    "@angular/forms": "^21.0.0",
+    "@angular/platform-browser": "^21.0.0",
+    "@angular/router": "^21.0.0",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "@neondatabase/serverless": "^1.2.2",
+    "better-auth": "^1.7.29",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^4.13.23",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@angular/build": "^21.0.5",
+    "@angular/cli": "^21.0.5",
+    "@angular/compiler-cli": "^21.0.0",
+    "@eslint/js": "^10.0.1",
+    "@hono/node-server": "^2.1.11",
+    "@types/node": "^22.20.7",
+    "angular-eslint": "^21.4.0",
+    "concurrently": "^10.1.0",
+    "dotenv": "^18.0.10",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^10.16.0",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.2",
+    "typescript-eslint": "^8.74.0"
+  },
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  }
+}
