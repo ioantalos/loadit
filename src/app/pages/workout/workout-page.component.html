@@ -48,13 +48,39 @@
           <dt>Volume</dt>
           <dd>{{ fmt.compact(progress().volume) }}<span class="of"> kg</span></dd>
         </div>
-        @if (duration(); as d) {
+        @if (done() && !editingTime()) {
           <div>
             <dt>Time</dt>
-            <dd>{{ fmt.duration(d) }}</dd>
+            <dd>
+              {{ duration() !== null ? fmt.duration(duration() ?? 0) : '—' }}
+              <button type="button" class="time-edit" aria-label="Edit workout time" (click)="editTime()">
+                <app-icon name="edit" [size]="16" />
+              </button>
+            </dd>
           </div>
         }
       </dl>
+      @if (editingTime()) {
+        <form class="time-form" (submit)="$event.preventDefault(); saveTime()" aria-label="Edit workout time">
+          <label>
+            <input type="number" inputmode="numeric" min="0" max="24" step="1" aria-label="Hours" [value]="timeDraft().hours"
+              (input)="setTimePart('hours', $any($event.target).value)" />
+            <span>h</span>
+          </label>
+          <label>
+            <input type="number" inputmode="numeric" min="0" max="59" step="1" aria-label="Minutes" [value]="timeDraft().minutes"
+              (input)="setTimePart('minutes', $any($event.target).value)" />
+            <span>min</span>
+          </label>
+          <button type="submit" class="btn small save-time" [disabled]="!timeValid() || busy() !== null">
+            {{ busy() === 'finish' ? 'Saving…' : 'Save' }}
+          </button>
+          <button type="button" class="btn small ghost-inverse" (click)="editingTime.set(false)">Cancel</button>
+        </form>
+        @if (!timeValid()) {
+          <p class="time-hint">Enter between 1 minute and 24 hours; minutes 0–59.</p>
+        }
+      }
       @if (!done()) {
         <div class="bar" role="progressbar" aria-label="Sets completed" [attr.aria-valuenow]="progress().done"
           aria-valuemin="0" [attr.aria-valuemax]="progress().total">

@@ -2,7 +2,7 @@ import { and, asc, count, countDistinct, desc, eq, sql, sum } from 'drizzle-orm'
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import type { Page, WorkoutDetail, WorkoutExercise, WorkoutSummary } from '../../../src/app/shared/validation/api.types.js';
-import { workoutSaveInput, workoutStartInput, type WorkoutSaveInput } from '../../../src/app/shared/validation/gym.schema.js';
+import { workoutDurationInput, workoutSaveInput, workoutStartInput, type WorkoutSaveInput } from '../../../src/app/shared/validation/gym.schema.js';
 import { db, schema } from '../db/index.js';
 import { ownedExerciseIds } from '../exercises.js';
 import { body, notFound, type AppEnv } from '../http.js';
@@ -177,6 +177,15 @@ export const workoutRoutes = new Hono<AppEnv>()
       .where(eq(workouts.id, id))
       .returning({ timerStartedAt: workouts.timerStartedAt });
     return c.json({ timerStartedAt: row?.timerStartedAt?.toISOString() ?? null });
+  })
+  .put('/:id/duration', async (c) => {
+    const userId = c.get('userId');
+    const id = c.req.param('id');
+    const { durationSec } = await body(c, workoutDurationInput);
+    const w = await ownedWorkout(userId, id);
+    if (w.status !== 'done') throw new HTTPException(409, { message: 'Finish the workout before editing its time.' });
+    await db.update(workouts).set({ durationSec }).where(eq(workouts.id, id));
+    return c.json({ durationSec });
   })
   .post('/:id/complete', async (c) => {
     const userId = c.get('userId');

@@ -52,9 +52,14 @@ export const workoutSaveInput = z.object({
   notes: z.optional(z.nullable(z.string().check(z.maxLength(1000)))),
 });
 
+export const workoutDurationInput = z.object({
+  durationSec: z.int().check(z.minimum(60), z.maximum(24 * 3600)),
+});
+
 export type PlanInput = z.infer<typeof planInput>;
 export type PlanDayInput = z.infer<typeof planDayInput>;
 export type PlanExerciseInput = z.infer<typeof planExerciseInput>;
 export type WorkoutStartInput = z.infer<typeof workoutStartInput>;
 export type WorkoutSetInput = z.infer<typeof workoutSetInput>;
 export type WorkoutSaveInput = z.infer<typeof workoutSaveInput>;
+export type WorkoutDurationInput = z.infer<typeof workoutDurationInput>;

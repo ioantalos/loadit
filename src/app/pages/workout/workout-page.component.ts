@@ -117,6 +117,13 @@ export class WorkoutPageComponent {
   });
 
   protected readonly duration = computed(() => (this.done() ? (this.workout.value()?.durationSec ?? null) : null));
+  protected readonly editingTime = signal(false);
+  protected readonly timeDraft = signal({ hours: 0, minutes: 0 });
+  protected readonly timeValid = computed(() => {
+    const { hours, minutes } = this.timeDraft();
+    const total = hours * 60 + minutes;
+    return Number.isInteger(hours) && Number.isInteger(minutes) && hours >= 0 && minutes >= 0 && minutes < 60 && total >= 1 && total <= 24 * 60;
+  });
 
   constructor() {
     effect(() => {
@@ -161,6 +168,34 @@ export class WorkoutPageComponent {
     } catch (err) {
       this.timerStartedAt.set(null);
       this.error.set(errorMessage(err));
+    }
+  }
+
+  protected editTime(): void {
+    const minutes = Math.max(1, Math.round((this.duration() ?? 0) / 60));
+    this.timeDraft.set({ hours: Math.floor(minutes / 60), minutes: minutes % 60 });
+    this.error.set(null);
+    this.editingTime.set(true);
+  }
+
+  protected setTimePart(part: 'hours' | 'minutes', raw: string): void {
+    const value = raw.trim() === '' ? 0 : Number(raw);
+    this.timeDraft.update((d) => ({ ...d, [part]: Number.isFinite(value) ? value : -1 }));
+  }
+
+  protected async saveTime(): Promise<void> {
+    if (!this.timeValid()) return;
+    const { hours, minutes } = this.timeDraft();
+    this.busy.set('finish');
+    this.error.set(null);
+    try {
+      const { durationSec } = await this.api.setWorkoutDuration(this.id(), (hours * 60 + minutes) * 60);
+      this.workout.update((w) => (w ? { ...w, durationSec } : w));
+      this.editingTime.set(false);
+    } catch (err) {
+      this.error.set(errorMessage(err));
+    } finally {
+      this.busy.set(null);
     }
   }
 

@@ -36,6 +36,10 @@ export class ApiService {
     return firstValueFrom(this.http.post<{ timerStartedAt: string }>(`/api/workouts/${id}/start`, {}));
   }
 
+  setWorkoutDuration(id: string, durationSec: number) {
+    return firstValueFrom(this.http.put<{ durationSec: number }>(`/api/workouts/${id}/duration`, { durationSec }));
+  }
+
   completeWorkout(id: string, input: WorkoutSaveInput) {
     return firstValueFrom(this.http.post<WorkoutDetail>(`/api/workouts/${id}/complete`, input));
   }

@@ -316,3 +316,64 @@
     color: var(--text-2);
   }
 }
+
+.time-edit {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-left: 2px;
+  vertical-align: middle;
+  border: 0;
+  border-radius: $pill;
+  background: none;
+  color: inherit;
+  opacity: 0.6;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
+.time-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2;
+
+  label {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    font-size: 0.875rem;
+  }
+
+  input {
+    width: 64px;
+    height: 40px;
+    padding: 0 6px;
+    border: 1px solid color-mix(in srgb, var(--on-inverse) 30%, transparent);
+    border-radius: 10px;
+    background: transparent;
+    color: inherit;
+    text-align: center;
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .save-time {
+    background: var(--on-inverse);
+    color: var(--inverse);
+  }
+
+  .ghost-inverse {
+    background: none;
+    color: inherit;
+  }
+}
+
+.time-hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: color-mix(in srgb, var(--on-inverse) 70%, transparent);
+}
