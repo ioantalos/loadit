@@ -30,6 +30,7 @@ export const user = pgTable('user', {
   email: text().notNull().unique(),
   emailVerified: boolean().notNull().default(false),
   image: text(),
+  role: text({ enum: ['user', 'admin'] }).notNull().default('user'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

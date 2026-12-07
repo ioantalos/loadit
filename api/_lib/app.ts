@@ -1,7 +1,8 @@
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { auth } from './auth.js';
-import { requireUser, type AppEnv } from './http.js';
+import { requireAdmin, requireUser, type AppEnv } from './http.js';
+import { adminRoutes } from './routes/admin.js';
 import { planRoutes } from './routes/plans.js';
 import { statsRoutes } from './routes/stats.js';
 import { todayRoutes } from './routes/today.js';
@@ -15,11 +16,13 @@ app.use('/today/*', requireUser);
 app.use('/plans/*', requireUser);
 app.use('/workouts/*', requireUser);
 app.use('/stats/*', requireUser);
+app.use('/admin/*', requireAdmin);
 
 app.route('/today', todayRoutes);
 app.route('/plans', planRoutes);
 app.route('/workouts', workoutRoutes);
 app.route('/stats', statsRoutes);
+app.route('/admin', adminRoutes);
 
 app.notFound((c) => c.json({ error: 'Not found.' }, 404));
 app.onError((err, c) => {

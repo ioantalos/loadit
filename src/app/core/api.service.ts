@@ -4,24 +4,27 @@ import { firstValueFrom } from 'rxjs';
 import type { Plan, WorkoutDetail } from '../shared/validation/api.types';
 import type { PlanInput, WorkoutSaveInput, WorkoutStartInput } from '../shared/validation/gym.schema';
 
+/** Plan endpoints for the signed-in user, or for another user when an admin passes `userId`. */
+export const plansUrl = (userId?: string) => (userId ? `/api/admin/users/${userId}/plans` : '/api/plans');
+
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
 
-  createPlan(input: PlanInput) {
-    return firstValueFrom(this.http.post<Plan>('/api/plans', input));
+  createPlan(input: PlanInput, userId?: string) {
+    return firstValueFrom(this.http.post<Plan>(plansUrl(userId), input));
   }
 
-  updatePlan(id: string, input: PlanInput) {
-    return firstValueFrom(this.http.put<Plan>(`/api/plans/${id}`, input));
+  updatePlan(id: string, input: PlanInput, userId?: string) {
+    return firstValueFrom(this.http.put<Plan>(`${plansUrl(userId)}/${id}`, input));
   }
 
-  activatePlan(id: string) {
-    return firstValueFrom(this.http.post(`/api/plans/${id}/activate`, {}));
+  activatePlan(id: string, userId?: string) {
+    return firstValueFrom(this.http.post(`${plansUrl(userId)}/${id}/activate`, {}));
   }
 
-  deletePlan(id: string) {
-    return firstValueFrom(this.http.delete(`/api/plans/${id}`));
+  deletePlan(id: string, userId?: string) {
+    return firstValueFrom(this.http.delete(`${plansUrl(userId)}/${id}`));
   }
 
   startWorkout(input: WorkoutStartInput) {

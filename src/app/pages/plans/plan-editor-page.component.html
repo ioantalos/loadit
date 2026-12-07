@@ -1,9 +1,11 @@
 <div class="page">
   <header class="page-head">
     <div class="title">
-      <a class="icon-btn" routerLink="/plans" aria-label="Back to plans"><app-icon name="chevron-left" /></a>
+      <a class="icon-btn" [routerLink]="back()" aria-label="Back to plans"><app-icon name="chevron-left" /></a>
       <div>
-        <p class="eyebrow">{{ editing() ? 'Edit plan' : 'New plan' }}</p>
+        <p class="eyebrow">
+          {{ editing() ? 'Edit plan' : 'New plan' }}@if (member.value(); as m) { · for {{ m.name }}}
+        </p>
         <h1>{{ name() || 'Untitled plan' }}</h1>
       </div>
     </div>
@@ -14,7 +16,7 @@
   } @else if (editing() && existing.error()) {
     <div class="card empty">
       <h2>Plan not found</h2>
-      <a class="btn secondary" routerLink="/plans">Back to plans</a>
+      <a class="btn secondary" [routerLink]="back()">Back to plans</a>
     </div>
   } @else {
     <section class="card setup" aria-label="Plan setup">
@@ -101,7 +103,7 @@
       <button type="button" class="btn primary block" [disabled]="saving()" (click)="save()">
         {{ saving() ? 'Saving…' : editing() ? 'Save changes' : 'Create plan' }}
       </button>
-      <a class="btn ghost block" routerLink="/plans">Cancel</a>
+      <a class="btn ghost block" [routerLink]="back()">Cancel</a>
     </div>
   }
 </div>

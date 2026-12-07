@@ -1,11 +1,32 @@
 <div class="page">
   <header class="page-head">
-    <div>
-      <p class="eyebrow">Your week</p>
-      <h1>Plans</h1>
-    </div>
-    <a class="btn primary small" routerLink="/plans/new"><app-icon name="plus" [size]="16" /> New plan</a>
+    @if (userId()) {
+      <div class="title">
+        <a class="icon-btn" routerLink="/admin" aria-label="Back to users"><app-icon name="chevron-left" /></a>
+        <div>
+          <p class="eyebrow">Programs for</p>
+          <h1>{{ member.value()?.name ?? '&nbsp;' }}</h1>
+        </div>
+      </div>
+    } @else {
+      <div>
+        <p class="eyebrow">Your week</p>
+        <h1>Plans</h1>
+      </div>
+    }
+    <a class="btn primary small" [routerLink]="[...base(), 'new']"><app-icon name="plus" [size]="16" /> New plan</a>
   </header>
+
+  @if (member.value(); as m) {
+    <p class="muted member">
+      {{ m.email }} · {{ m.workoutCount }} {{ m.workoutCount === 1 ? 'workout' : 'workouts' }} logged
+    </p>
+  } @else if (member.error()) {
+    <div class="card empty">
+      <h2>User not found</h2>
+      <a class="btn secondary" routerLink="/admin">Back to users</a>
+    </div>
+  }
 
   @if (error(); as message) {
     <p class="form-error" role="alert">{{ message }}</p>
@@ -15,8 +36,14 @@
     @if (list.length === 0) {
       <div class="card empty">
         <h2>No plans yet</h2>
-        <p>Create a plan with 1 to 7 training days a week. You can change it any time.</p>
-        <a class="btn primary" routerLink="/plans/new"><app-icon name="plus" [size]="16" /> Create a plan</a>
+        <p>
+          @if (userId()) {
+            Create a plan with 1 to 7 training days a week. It becomes their active plan if they don’t have one.
+          } @else {
+            Create a plan with 1 to 7 training days a week. You can change it any time.
+          }
+        </p>
+        <a class="btn primary" [routerLink]="[...base(), 'new']"><app-icon name="plus" [size]="16" /> Create a plan</a>
       </div>
     } @else {
       <ul class="list">
@@ -38,7 +65,7 @@
             </div>
             @if (confirm() === p.id) {
               <div class="confirm" role="alertdialog" [attr.aria-label]="'Delete ' + p.name">
-                <p><strong>Delete “{{ p.name }}”?</strong> Past workouts stay in your history.</p>
+                <p><strong>Delete “{{ p.name }}”?</strong> Past workouts stay in {{ userId() ? 'their' : 'your' }} history.</p>
                 <div class="actions">
                   <button type="button" class="btn danger small" (click)="remove(p.id)">Delete</button>
                   <button type="button" class="btn ghost small" (click)="confirm.set(null)">Keep</button>
@@ -46,7 +73,7 @@
               </div>
             } @else {
               <div class="actions">
-                <a class="btn secondary small" [routerLink]="['/plans', p.id]"><app-icon name="edit" [size]="15" /> Edit</a>
+                <a class="btn secondary small" [routerLink]="[...base(), p.id]"><app-icon name="edit" [size]="15" /> Edit</a>
                 @if (!p.isActive) {
                   <button type="button" class="btn secondary small" [disabled]="busy() === p.id" (click)="activate(p.id)">
                     Make active

@@ -6,6 +6,7 @@ export interface SessionUser {
   name: string;
   email: string;
   image?: string | null;
+  role?: string;
 }
 
 type Result = { ok: true } | { ok: false; message: string } | { ok: 'verify'; email: string };
@@ -16,6 +17,7 @@ export class AuthService {
 
   readonly user = signal<SessionUser | null>(null);
   readonly signedIn = computed(() => this.user() !== null);
+  readonly isAdmin = computed(() => this.user()?.role === 'admin');
   readonly firstName = computed(() => this.user()?.name.split(' ')[0] ?? '');
 
   async load(): Promise<void> {

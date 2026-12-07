@@ -4,13 +4,24 @@ import * as z from 'zod/mini';
 import { auth } from './auth.js';
 
 export interface AppEnv {
-  Variables: { userId: string };
+  Variables: { userId: string; adminId?: string };
 }
 
 export const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
   const session = await auth.api.getSession({ headers: c.req.raw.headers });
   if (!session) throw new HTTPException(401, { message: 'Not signed in.' });
   c.set('userId', session.user.id);
+  await next();
+};
+
+export const requireAdmin: MiddlewareHandler<AppEnv> = async (c, next) => {
+  const session = await auth.api.getSession({ headers: c.req.raw.headers });
+  if (!session) throw new HTTPException(401, { message: 'Not signed in.' });
+  if (session.user.role !== 'admin' || !session.user.emailVerified) {
+    throw new HTTPException(403, { message: 'Admins only.' });
+  }
+  c.set('userId', session.user.id);
+  c.set('adminId', session.user.id);
   await next();
 };
 

@@ -5,6 +5,14 @@ import { sendVerificationEmail } from './email.js';
 
 const env = (key: string) => process.env[key] ?? '';
 
+const adminEmails = () =>
+  new Set(
+    env('ADMIN_EMAILS')
+      .split(',')
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean),
+  );
+
 export const auth = betterAuth({
   basePath: '/api/auth',
   baseURL: env('BETTER_AUTH_URL') || undefined,
@@ -13,6 +21,16 @@ export const auth = betterAuth({
     provider: 'pg',
     schema: { user: schema.user, session: schema.session, account: schema.account, verification: schema.verification },
   }),
+  user: { additionalFields: { role: { type: 'string', defaultValue: 'user', input: false } } },
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => ({
+          data: { ...user, role: adminEmails().has(user.email.toLowerCase()) ? 'admin' : 'user' },
+        }),
+      },
+    },
+  },
   emailAndPassword: { enabled: true, minPasswordLength: 8, requireEmailVerification: true },
   emailVerification: {
     sendOnSignUp: true,

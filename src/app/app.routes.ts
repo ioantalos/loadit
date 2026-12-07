@@ -1,5 +1,5 @@
 import type { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/guards';
+import { adminGuard, authGuard, guestGuard } from './core/guards';
 
 export const routes: Routes = [
   {
@@ -57,6 +57,35 @@ export const routes: Routes = [
         title: 'Edit plan · LoadIt',
         loadComponent: () =>
           import('./pages/plans/plan-editor-page.component').then((m) => m.PlanEditorPageComponent),
+      },
+      {
+        path: 'admin',
+        canActivate: [adminGuard],
+        children: [
+          {
+            path: '',
+            title: 'Users · Admin · LoadIt',
+            loadComponent: () =>
+              import('./pages/admin/admin-users-page.component').then((m) => m.AdminUsersPageComponent),
+          },
+          {
+            path: 'users/:userId',
+            title: 'Programs · Admin · LoadIt',
+            loadComponent: () => import('./pages/plans/plans-page.component').then((m) => m.PlansPageComponent),
+          },
+          {
+            path: 'users/:userId/plans/new',
+            title: 'New program · Admin · LoadIt',
+            loadComponent: () =>
+              import('./pages/plans/plan-editor-page.component').then((m) => m.PlanEditorPageComponent),
+          },
+          {
+            path: 'users/:userId/plans/:id',
+            title: 'Edit program · Admin · LoadIt',
+            loadComponent: () =>
+              import('./pages/plans/plan-editor-page.component').then((m) => m.PlanEditorPageComponent),
+          },
+        ],
       },
       {
         path: 'settings',

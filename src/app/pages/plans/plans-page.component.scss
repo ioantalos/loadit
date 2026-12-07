@@ -63,3 +63,22 @@
   border-radius: $radius;
   background: var(--surface-2);
 }
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  min-width: 0;
+
+  h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.member {
+  margin-top: -$space-4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

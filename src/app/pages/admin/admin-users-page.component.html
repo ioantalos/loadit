@@ -1,0 +1,64 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Admin</p>
+      <h1>Users</h1>
+    </div>
+    @if (users.value(); as list) {
+      <span class="count muted">{{ list.length }} {{ list.length === 1 ? 'user' : 'users' }}</span>
+    }
+  </header>
+
+  <label class="field search">
+    <span class="visually-hidden">Search users</span>
+    <input class="input" type="search" placeholder="Search by name or email" [value]="query()"
+      (input)="query.set($any($event.target).value)" />
+  </label>
+
+  @if (users.value()) {
+    @if (filtered().length === 0) {
+      <div class="card empty">
+        <h2>{{ query() ? 'No matches' : 'No other users yet' }}</h2>
+        <p>{{ query() ? 'Try a different name or email.' : 'People who sign up will appear here.' }}</p>
+      </div>
+    } @else {
+      <ul class="list">
+        @for (u of filtered(); track u.id) {
+          <li>
+            <a class="card user" [routerLink]="['/admin/users', u.id]">
+              <span class="avatar" aria-hidden="true">{{ u.name.charAt(0).toUpperCase() }}</span>
+              <span class="body">
+                <strong>
+                  {{ u.name }}
+                  @if (u.role === 'admin') {
+                    <span class="chip">Admin</span>
+                  }
+                  @if (!u.emailVerified) {
+                    <span class="chip">Unverified</span>
+                  }
+                </strong>
+                <span class="muted email">{{ u.email }}</span>
+                <span class="meta">
+                  {{ u.activePlanName ?? 'No active plan' }} ·
+                  {{ u.workoutCount }} {{ u.workoutCount === 1 ? 'workout' : 'workouts' }}
+                  @if (u.lastWorkoutDate) {
+                    · last: {{ relative(u.lastWorkoutDate).toLowerCase() }}
+                  }
+                </span>
+              </span>
+              <app-icon name="chevron-right" [size]="20" />
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  } @else if (users.isLoading()) {
+    <div class="skeleton" style="height: 88px"></div>
+    <div class="skeleton" style="height: 88px"></div>
+  } @else if (users.error()) {
+    <div class="card empty">
+      <h2>Couldn’t load users</h2>
+      <button type="button" class="btn secondary" (click)="users.reload()">Retry</button>
+    </div>
+  }
+</div>

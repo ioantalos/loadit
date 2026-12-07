@@ -144,3 +144,18 @@ export interface ExerciseStats {
   points: ExercisePoint[];
   best: { weight: number; e1rm: number } | null;
 }
+
+export type UserRole = 'user' | 'admin';
+
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  emailVerified: boolean;
+  role: UserRole;
+  createdAt: string;
+  workoutCount: number;
+  lastWorkoutDate: string | null;
+  planCount: number;
+  activePlanName: string | null;
+}

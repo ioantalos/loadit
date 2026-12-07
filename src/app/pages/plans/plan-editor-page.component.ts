@@ -2,9 +2,9 @@ import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import * as z from 'zod/mini';
-import { ApiService } from '../../core/api.service';
+import { ApiService, plansUrl } from '../../core/api.service';
 import { errorMessage } from '../../core/http';
-import type { Plan } from '../../shared/validation/api.types';
+import type { AdminUser, Plan } from '../../shared/validation/api.types';
 import { planInput, type PlanInput } from '../../shared/validation/gym.schema';
 import { IconComponent } from '../../shared/ui/icon.component';
 
@@ -50,9 +50,19 @@ export class PlanEditorPageComponent {
   private readonly router = inject(Router);
 
   readonly id = input<string>();
+  /** Set on admin routes: the plan belongs to this user. */
+  readonly userId = input<string>();
   protected readonly existing = httpResource<Plan>(() => {
     const id = this.id();
-    return id ? `/api/plans/${id}` : undefined;
+    return id ? `${plansUrl(this.userId())}/${id}` : undefined;
+  });
+  protected readonly member = httpResource<AdminUser>(() => {
+    const userId = this.userId();
+    return userId ? `/api/admin/users/${userId}` : undefined;
+  });
+  protected readonly back = computed(() => {
+    const userId = this.userId();
+    return userId ? `/admin/users/${userId}` : '/plans';
   });
 
   protected readonly week = WEEK;
@@ -177,9 +187,9 @@ export class PlanEditorPageComponent {
     this.saving.set(true);
     try {
       const id = this.id();
-      if (id) await this.api.updatePlan(id, result.data);
-      else await this.api.createPlan(result.data);
-      await this.router.navigateByUrl('/plans');
+      if (id) await this.api.updatePlan(id, result.data, this.userId());
+      else await this.api.createPlan(result.data, this.userId());
+      await this.router.navigateByUrl(this.back());
     } catch (err) {
       this.error.set(errorMessage(err));
       this.saving.set(false);

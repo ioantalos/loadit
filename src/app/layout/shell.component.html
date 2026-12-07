@@ -3,7 +3,7 @@
 <nav class="nav" aria-label="Main">
   <a class="logo" routerLink="/" aria-label="LoadIt, today">LOAD<span>IT</span></a>
   <ul>
-    @for (item of nav; track item.path) {
+    @for (item of nav(); track item.path) {
       <li>
         <a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: item.exact }"
           ariaCurrentWhenActive="page">
