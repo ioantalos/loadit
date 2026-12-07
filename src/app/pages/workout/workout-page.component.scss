@@ -272,8 +272,9 @@
   bottom: calc(var(--nav-h) + 24px + env(safe-area-inset-bottom));
   z-index: 10;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: $space-3;
+  gap: $space-2 $space-3;
   padding: $space-3 $space-3 $space-3 $space-4;
   border: 1px solid var(--border);
   border-radius: $radius-lg;
@@ -304,6 +305,7 @@
 
   .label {
     @include label;
+    white-space: nowrap;
   }
 
   strong {
