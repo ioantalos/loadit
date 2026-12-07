@@ -29,11 +29,19 @@ export class AuthPageComponent {
     name: [''],
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(8)]],
+    confirm: [''],
   });
 
-  protected invalid(field: 'name' | 'email' | 'password'): boolean {
+  protected readonly visible = signal({ password: false, confirm: false });
+
+  protected toggle(field: 'password' | 'confirm'): void {
+    this.visible.update((v) => ({ ...v, [field]: !v[field] }));
+  }
+
+  protected invalid(field: 'name' | 'email' | 'password' | 'confirm'): boolean {
     const control = this.form.controls[field];
     if (field === 'name') return this.signup() && this.submitted() && !control.value.trim();
+    if (field === 'confirm') return this.signup() && this.submitted() && control.value !== this.form.controls.password.value;
     return this.submitted() && control.invalid;
   }
 
@@ -41,7 +49,7 @@ export class AuthPageComponent {
     this.submitted.set(true);
     this.message.set(null);
     const { name, email, password } = this.form.getRawValue();
-    if (this.form.invalid || (this.signup() && !name.trim())) return;
+    if (this.form.invalid || this.invalid('name') || this.invalid('confirm')) return;
     this.busy.set('form');
     const result = this.signup()
       ? await this.auth.signUp(name.trim(), email.trim(), password)

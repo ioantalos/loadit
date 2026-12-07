@@ -43,14 +43,50 @@
           <small class="hint">Please enter a valid email address.</small>
         }
       </label>
-      <label class="field">
-        <span>Password</span>
-        <input class="input" type="password" formControlName="password"
-          [attr.autocomplete]="signup() ? 'new-password' : 'current-password'" [attr.aria-invalid]="invalid('password')" />
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="secret">
+          <input class="input" id="password" formControlName="password" [attr.type]="visible().password ? 'text' : 'password'"
+            [attr.autocomplete]="signup() ? 'new-password' : 'current-password'" [attr.aria-invalid]="invalid('password')" />
+          <button type="button" class="eye" (click)="toggle('password')" [attr.aria-pressed]="visible().password"
+            aria-label="Show password">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+              <circle cx="12" cy="12" r="3" />
+              @if (visible().password) {
+                <path d="M3 3l18 18" />
+              }
+            </svg>
+          </button>
+        </div>
         @if (invalid('password')) {
           <small class="hint">At least 8 characters.</small>
         }
-      </label>
+      </div>
+      @if (signup()) {
+        <div class="field">
+          <label for="confirm">Confirm password</label>
+          <div class="secret">
+            <input class="input" id="confirm" formControlName="confirm" [attr.type]="visible().confirm ? 'text' : 'password'"
+              autocomplete="new-password" [attr.aria-invalid]="invalid('confirm')" />
+            <button type="button" class="eye" (click)="toggle('confirm')" [attr.aria-pressed]="visible().confirm"
+              aria-label="Show confirm password">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+                <circle cx="12" cy="12" r="3" />
+                @if (visible().confirm) {
+                  <path d="M3 3l18 18" />
+                }
+              </svg>
+            </button>
+          </div>
+          @if (invalid('confirm')) {
+            <small class="hint">Passwords don’t match.</small>
+          }
+        </div>
+      }
 
       @if (message(); as text) {
         <p class="form-error" role="alert">{{ text }}</p>

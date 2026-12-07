@@ -91,3 +91,41 @@ form {
     font-weight: 700;
   }
 }
+
+.field > label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.secret {
+  position: relative;
+
+  .input {
+    padding-right: 52px;
+  }
+}
+
+.eye {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-3);
+  transform: translateY(-50%);
+
+  &:hover {
+    color: var(--text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: -2px;
+  }
+}
