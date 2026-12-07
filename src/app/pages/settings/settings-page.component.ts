@@ -46,6 +46,16 @@ import { SegmentedComponent, type SegmentOption } from '../../shared/ui/segmente
             <span></span>
           </button>
         </div>
+        <div class="option">
+          <div>
+            <strong id="pin-timer-label">Pin timer bar</strong>
+            <span class="muted" id="pin-timer-hint">Keep the timer bar above Finish workout instead of floating at the bottom.</span>
+          </div>
+          <button type="button" class="switch" role="switch" [attr.aria-checked]="prefs.timerPinned()"
+            aria-labelledby="pin-timer-label" aria-describedby="pin-timer-hint" (click)="prefs.timerPinned.set(!prefs.timerPinned())">
+            <span></span>
+          </button>
+        </div>
       </section>
 
       <section class="card" aria-labelledby="units">

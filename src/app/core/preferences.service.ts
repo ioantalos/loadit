@@ -1,26 +1,26 @@
-import { Injectable, effect, signal } from '@angular/core';
+import { Injectable, effect, signal, type WritableSignal } from '@angular/core';
 
-const KEY = 'loadit:auto-rest';
-
-@Injectable({ providedIn: 'root' })
-export class PreferencesService {
-  readonly autoRest = signal(this.read());
-
-  constructor() {
-    effect(() => {
-      try {
-        localStorage.setItem(KEY, String(this.autoRest()));
-      } catch {
-        // storage unavailable (private mode): the choice applies for this visit only
-      }
-    });
-  }
-
-  private read(): boolean {
+function stored(key: string): WritableSignal<boolean> {
+  const read = () => {
     try {
-      return localStorage.getItem(KEY) === 'true';
+      return localStorage.getItem(key) === 'true';
     } catch {
       return false;
     }
-  }
+  };
+  const value = signal(read());
+  effect(() => {
+    try {
+      localStorage.setItem(key, String(value()));
+    } catch {
+      // storage unavailable (private mode): the choice applies for this visit only
+    }
+  });
+  return value;
+}
+
+@Injectable({ providedIn: 'root' })
+export class PreferencesService {
+  readonly autoRest = stored('loadit:auto-rest');
+  readonly timerPinned = stored('loadit:timer-pinned');
 }

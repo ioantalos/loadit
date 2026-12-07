@@ -287,6 +287,15 @@
     bottom: $space-4;
   }
 
+  &.pinned {
+    position: relative;
+    bottom: auto;
+    background: var(--surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+
   > p {
     flex: 1;
     margin: 0;
@@ -300,6 +309,32 @@
   .rest-btn {
     justify-content: center;
     width: 6rem;
+  }
+}
+
+.pin {
+  position: absolute;
+  top: -10px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: $pill;
+  background: var(--surface);
+  color: var(--text-3);
+  box-shadow: var(--shadow);
+
+  &:hover {
+    color: var(--text);
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--inverse);
+    background: var(--inverse);
+    color: var(--on-inverse);
   }
 }
 
