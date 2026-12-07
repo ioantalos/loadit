@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
@@ -18,7 +18,10 @@ export class AuthPageComponent {
   readonly mode = input<'login' | 'signup'>('login');
   protected readonly signup = computed(() => this.mode() === 'signup');
   protected readonly busy = signal<'form' | 'google' | null>(null);
-  protected readonly error = signal<string | null>(null);
+  readonly error = input<string>('');
+  protected readonly message = linkedSignal<string | null>(() =>
+    this.error() ? 'Google sign-in failed. Please try again or use your email and password.' : null,
+  );
   protected readonly submitted = signal(false);
 
   protected readonly form = this.fb.group({
@@ -35,7 +38,7 @@ export class AuthPageComponent {
 
   protected async submit(): Promise<void> {
     this.submitted.set(true);
-    this.error.set(null);
+    this.message.set(null);
     const { name, email, password } = this.form.getRawValue();
     if (this.form.invalid || (this.signup() && !name.trim())) return;
     this.busy.set('form');
@@ -44,16 +47,16 @@ export class AuthPageComponent {
       : await this.auth.signIn(email.trim(), password);
     this.busy.set(null);
     if (result.ok) await this.router.navigateByUrl('/');
-    else this.error.set(result.message);
+    else this.message.set(result.message);
   }
 
   protected async google(): Promise<void> {
-    this.error.set(null);
+    this.message.set(null);
     this.busy.set('google');
     const result = await this.auth.signInWithGoogle();
     if (!result.ok) {
       this.busy.set(null);
-      this.error.set(result.message);
+      this.message.set(result.message);
     }
   }
 }

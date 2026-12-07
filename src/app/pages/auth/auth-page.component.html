@@ -45,8 +45,8 @@
         }
       </label>
 
-      @if (error(); as message) {
-        <p class="form-error" role="alert">{{ message }}</p>
+      @if (message(); as text) {
+        <p class="form-error" role="alert">{{ text }}</p>
       }
 
       <button type="submit" class="btn primary block" [disabled]="busy() !== null">

@@ -42,7 +42,7 @@ export class AuthService {
   }
 
   async signInWithGoogle(): Promise<Result> {
-    const { error } = await this.client.signIn.social({ provider: 'google', callbackURL: '/' });
+    const { error } = await this.client.signIn.social({ provider: 'google', callbackURL: '/', errorCallbackURL: '/login' });
     return error ? { ok: false, message: error.message ?? 'Google sign-in failed.' } : { ok: true };
   }
 
