@@ -1,7 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
+
+type Field = 'name' | 'email' | 'password' | 'confirm';
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 @Component({
   selector: 'app-auth-page',
@@ -25,12 +30,31 @@ export class AuthPageComponent {
   protected readonly submitted = signal(false);
   protected readonly sentTo = signal<string | null>(null);
 
-  protected readonly form = this.fb.group({
-    name: [''],
-    email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(8)]],
-    confirm: [''],
+  protected readonly form = this.fb.group({ name: '', email: '', password: '', confirm: '' });
+  private readonly changes = toSignal(this.form.events);
+
+  protected readonly errors = computed(() => {
+    this.changes();
+    const signup = this.signup();
+    const { name, email, password, confirm } = this.form.getRawValue();
+    return {
+      name: !signup ? '' : !name.trim() ? 'Please enter your name.' : name.trim().length > 60 ? 'Use at most 60 characters.' : '',
+      email: !email.trim()
+        ? 'Please enter your email.'
+        : !EMAIL.test(email.trim())
+          ? 'Please enter a valid email address.'
+          : '',
+      password: !password
+        ? 'Please enter your password.'
+        : signup && password.length < 8
+          ? 'Use at least 8 characters.'
+          : password.length > 128
+            ? 'Use at most 128 characters.'
+            : '',
+      confirm: !signup ? '' : !confirm ? 'Please confirm your password.' : confirm !== password ? 'Passwords don’t match.' : '',
+    };
   });
+  protected readonly valid = computed(() => Object.values(this.errors()).every((e) => !e));
 
   protected readonly visible = signal({ password: false, confirm: false });
 
@@ -38,18 +62,19 @@ export class AuthPageComponent {
     this.visible.update((v) => ({ ...v, [field]: !v[field] }));
   }
 
-  protected invalid(field: 'name' | 'email' | 'password' | 'confirm'): boolean {
+  protected shown(field: Field): string {
+    const error = this.errors()[field];
     const control = this.form.controls[field];
-    if (field === 'name') return this.signup() && this.submitted() && !control.value.trim();
-    if (field === 'confirm') return this.signup() && this.submitted() && control.value !== this.form.controls.password.value;
-    return this.submitted() && control.invalid;
+    const typedConfirm =
+      field === 'confirm' && control.dirty && control.value.length >= this.form.controls.password.value.length;
+    return error && (control.touched || this.submitted() || typedConfirm) ? error : '';
   }
 
   protected async submit(): Promise<void> {
     this.submitted.set(true);
     this.message.set(null);
     const { name, email, password } = this.form.getRawValue();
-    if (this.form.invalid || this.invalid('name') || this.invalid('confirm')) return;
+    if (!this.valid()) return;
     this.busy.set('form');
     const result = this.signup()
       ? await this.auth.signUp(name.trim(), email.trim(), password)
