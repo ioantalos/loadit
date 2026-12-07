@@ -67,7 +67,7 @@ function initialSets(e: WorkoutExercise): SetRow[] {
 export class WorkoutPageComponent {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
-  private readonly prefs = inject(PreferencesService);
+  protected readonly prefs = inject(PreferencesService);
 
   readonly id = input.required<string>();
   protected readonly workout = httpResource<WorkoutDetail>(() => `/api/workouts/${this.id()}`);

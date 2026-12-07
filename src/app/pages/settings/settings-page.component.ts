@@ -100,38 +100,6 @@ import { SegmentedComponent, type SegmentOption } from '../../shared/ui/segmente
         font-size: 0.875rem;
       }
     }
-    .switch {
-      position: relative;
-      flex: none;
-      width: 52px;
-      height: 32px;
-      padding: 0;
-      border: 1.5px solid var(--border-strong);
-      border-radius: 999px;
-      background: var(--surface-2);
-      transition: background-color 0.15s ease, border-color 0.15s ease;
-
-      span {
-        position: absolute;
-        top: 3px;
-        left: 3px;
-        width: 23px;
-        height: 23px;
-        border-radius: 50%;
-        background: var(--text-3);
-        transition: transform 0.15s ease, background-color 0.15s ease;
-      }
-
-      &[aria-checked='true'] {
-        background: var(--inverse);
-        border-color: var(--inverse);
-
-        span {
-          background: var(--on-inverse);
-          transform: translateX(20px);
-        }
-      }
-    }
     .avatar {
       display: grid;
       place-items: center;

@@ -273,8 +273,8 @@
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: $space-4;
-  padding: $space-3 $space-3 $space-3 $space-5;
+  gap: $space-3;
+  padding: $space-3 $space-3 $space-3 $space-4;
   border: 1px solid var(--border);
   border-radius: $radius-lg;
   background: var(--nav-bg);
@@ -314,6 +314,11 @@
 
   &.rest strong {
     color: var(--text-2);
+  }
+
+  &.auto {
+    align-items: flex-start;
+    gap: 4px;
   }
 }
 

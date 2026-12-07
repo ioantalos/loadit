@@ -172,19 +172,27 @@
             <span class="label">Workout</span>
             <strong role="timer">{{ fmt.clock(elapsed() ?? 0) }}</strong>
           </div>
-          @if (restElapsed() !== null) {
-            <div class="clock rest">
+          <div class="clock rest">
+            @if (restElapsed() !== null) {
               <span class="label">Rest</span>
               <strong role="timer">{{ fmt.clock(restElapsed() ?? 0) }}</strong>
-            </div>
-            <button type="button" class="btn primary small" (click)="stopRest()">Stop rest</button>
-          } @else {
-            <div class="clock rest">
+            } @else {
               <span class="label">Last rest</span>
               <strong>{{ rest().last !== null ? fmt.clock(rest().last ?? 0) : '—' }}</strong>
-            </div>
-            <button type="button" class="btn secondary small" (click)="startRest()">
-              <app-icon name="timer" [size]="16" /> Start rest
+            }
+          </div>
+          <div class="clock auto">
+            <span class="label" aria-hidden="true">Auto</span>
+            <button type="button" class="switch small" role="switch" [attr.aria-checked]="prefs.autoRest()"
+              aria-label="Auto-start rest timer when a set is ticked" (click)="prefs.autoRest.set(!prefs.autoRest())">
+              <span></span>
+            </button>
+          </div>
+          @if (restElapsed() !== null) {
+            <button type="button" class="btn primary small" aria-label="Stop rest timer" (click)="stopRest()">Stop</button>
+          } @else {
+            <button type="button" class="btn secondary small" aria-label="Start rest timer" (click)="startRest()">
+              <app-icon name="timer" [size]="16" /> Rest
             </button>
           }
         } @else {
