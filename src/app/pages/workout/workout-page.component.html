@@ -189,11 +189,11 @@
             </button>
           </div>
           @if (restElapsed() !== null) {
-            <button type="button" class="btn primary small" aria-label="Stop rest timer" (click)="stopRest()">
+            <button type="button" class="btn primary small rest-btn" aria-label="Stop rest timer" (click)="stopRest()">
               <app-icon name="timer" [size]="16" /> Stop
             </button>
           } @else {
-            <button type="button" class="btn secondary small" aria-label="Start rest timer" (click)="startRest()">
+            <button type="button" class="btn secondary small rest-btn" aria-label="Start rest timer" (click)="startRest()">
               <app-icon name="timer" [size]="16" /> Rest
             </button>
           }
