@@ -9,3 +9,18 @@ export function percentChange(value: number, previous: number): number | null {
   if (previous === 0) return value === 0 ? 0 : null;
   return Math.round(((value - previous) / previous) * 100);
 }
+
+export function formatDuration(sec: number): string {
+  const minutes = Math.max(1, Math.round(sec / 60));
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return h ? (m ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
+}
+
+export function formatClock(sec: number): string {
+  const s = Math.max(0, Math.floor(sec));
+  const h = Math.floor(s / 3600);
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(h ? 2 : 1, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}

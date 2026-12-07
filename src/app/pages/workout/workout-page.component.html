@@ -51,7 +51,7 @@
         @if (duration(); as d) {
           <div>
             <dt>Time</dt>
-            <dd>{{ d }}<span class="of"> min</span></dd>
+            <dd>{{ fmt.duration(d) }}</dd>
           </div>
         }
       </dl>
@@ -137,6 +137,37 @@
 
     @if (error(); as message) {
       <p class="form-error" role="alert">{{ message }}</p>
+    }
+
+    @if (!done()) {
+      <section class="timers" aria-label="Timers">
+        @if (elapsed() !== null) {
+          <div class="clock">
+            <span class="label">Workout</span>
+            <strong role="timer">{{ fmt.clock(elapsed() ?? 0) }}</strong>
+          </div>
+          @if (restElapsed() !== null) {
+            <div class="clock rest">
+              <span class="label">Rest</span>
+              <strong role="timer">{{ fmt.clock(restElapsed() ?? 0) }}</strong>
+            </div>
+            <button type="button" class="btn primary small" (click)="stopRest()">Stop rest</button>
+          } @else {
+            <div class="clock rest">
+              <span class="label">Last rest</span>
+              <strong>{{ rest().last !== null ? fmt.clock(rest().last ?? 0) : '—' }}</strong>
+            </div>
+            <button type="button" class="btn secondary small" (click)="startRest()">
+              <app-icon name="timer" [size]="16" /> Start rest
+            </button>
+          }
+        } @else {
+          <p class="muted">Timer not started</p>
+          <button type="button" class="btn primary small" (click)="startTimer()">
+            <app-icon name="play" [size]="14" /> Start workout
+          </button>
+        }
+      </section>
     }
 
     <div class="actions">

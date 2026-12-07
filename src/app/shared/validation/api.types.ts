@@ -86,7 +86,7 @@ export interface WorkoutSummary {
   exerciseCount: number;
   setCount: number;
   volume: number;
-  durationMin: number | null;
+  durationSec: number | null;
 }
 
 export interface WorkoutExercise {
@@ -107,6 +107,8 @@ export interface WorkoutDetail {
   status: WorkoutStatus;
   startedAt: string;
   completedAt: string | null;
+  timerStartedAt: string | null;
+  durationSec: number | null;
   notes: string | null;
   exercises: WorkoutExercise[];
 }

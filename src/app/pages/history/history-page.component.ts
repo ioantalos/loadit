@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { formatMonthDay, formatShort, parseIso, relativeDay, todayIso } from '../../core/dates';
-import { formatCompact } from '../../core/format';
+import { formatCompact, formatDuration } from '../../core/format';
 import { errorMessage } from '../../core/http';
 import type { Page, WorkoutSummary } from '../../shared/validation/api.types';
 import { IconComponent } from '../../shared/ui/icon.component';
@@ -34,7 +34,7 @@ export class HistoryPageComponent {
   protected readonly cursor = signal<string | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
-  protected readonly fmt = { compact: formatCompact, relative: relativeDay, short: formatShort };
+  protected readonly fmt = { compact: formatCompact, relative: relativeDay, short: formatShort, duration: formatDuration };
 
   protected readonly groups = computed<Group[]>(() => {
     const thisWeek = weekStart(todayIso()).getTime();

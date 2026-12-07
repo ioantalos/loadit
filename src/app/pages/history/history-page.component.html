@@ -41,8 +41,8 @@
                   <strong>{{ w.dayName ?? 'Workout' }}<span class="visually-hidden">, {{ fmt.short(w.date) }}</span></strong>
                   <span class="meta">
                     {{ w.exerciseCount }} {{ w.exerciseCount === 1 ? 'exercise' : 'exercises' }} · {{ w.setCount }} {{ w.setCount === 1 ? 'set' : 'sets' }}
-                    @if (w.durationMin) {
-                      · {{ w.durationMin }} min
+                    @if (w.durationSec !== null) {
+                      · {{ fmt.duration(w.durationSec) }}
                     }
                   </span>
                 </span>

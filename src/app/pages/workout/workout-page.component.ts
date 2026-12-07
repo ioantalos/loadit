@@ -7,13 +7,14 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
   untracked,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { formatLong, relativeDay } from '../../core/dates';
-import { formatCompact, formatNumber } from '../../core/format';
+import { formatClock, formatCompact, formatDuration, formatNumber } from '../../core/format';
 import { errorMessage } from '../../core/http';
 import type { WorkoutDetail, WorkoutExercise } from '../../shared/validation/api.types';
 import type { WorkoutSaveInput } from '../../shared/validation/gym.schema';
@@ -33,7 +34,13 @@ interface ExerciseState {
   sets: SetRow[];
 }
 
+interface RestState {
+  start: number | null;
+  last: number | null;
+}
+
 const MAX_SETS = 20;
+const restKey = (id: string) => `loadit:rest:${id}`;
 
 function initialSets(e: WorkoutExercise): SetRow[] {
   const rows: SetRow[] = e.sets.map((s) => ({ reps: s.reps, weight: s.weight, done: true }));
@@ -73,7 +80,26 @@ export class WorkoutPageComponent {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private dirty = false;
 
-  protected readonly fmt = { number: formatNumber, compact: formatCompact, relative: relativeDay, long: formatLong };
+  protected readonly fmt = {
+    number: formatNumber,
+    compact: formatCompact,
+    relative: relativeDay,
+    long: formatLong,
+    clock: formatClock,
+    duration: formatDuration,
+  };
+
+  private readonly now = signal(Date.now());
+  protected readonly timerStartedAt = linkedSignal(() => this.workout.value()?.timerStartedAt ?? null);
+  protected readonly rest = linkedSignal<RestState>(() => this.readRest(this.id()));
+  protected readonly elapsed = computed(() => {
+    const start = this.timerStartedAt();
+    return start ? Math.max(0, (this.now() - Date.parse(start)) / 1000) : null;
+  });
+  protected readonly restElapsed = computed(() => {
+    const start = this.rest().start;
+    return start === null ? null : Math.max(0, (this.now() - start) / 1000);
+  });
 
   protected readonly done = computed(() => this.workout.value()?.status === 'done');
   protected readonly editable = computed(() => !this.done() || this.editing());
@@ -88,11 +114,7 @@ export class WorkoutPageComponent {
     };
   });
 
-  protected readonly duration = computed(() => {
-    const w = this.workout.value();
-    if (!w?.completedAt) return null;
-    return Math.max(1, Math.round((Date.parse(w.completedAt) - Date.parse(w.startedAt)) / 60000));
-  });
+  protected readonly duration = computed(() => (this.done() ? (this.workout.value()?.durationSec ?? null) : null));
 
   constructor() {
     effect(() => {
@@ -113,12 +135,55 @@ export class WorkoutPageComponent {
         ),
       );
     });
+    effect((onCleanup) => {
+      const running = (!this.done() && this.timerStartedAt() !== null) || this.rest().start !== null;
+      if (!running) return;
+      this.now.set(Date.now());
+      const tick = setInterval(() => this.now.set(Date.now()), 1000);
+      onCleanup(() => clearInterval(tick));
+    });
     inject(DestroyRef).onDestroy(() => {
       if (this.timer) {
         clearTimeout(this.timer);
         if (this.dirty && !this.done()) void this.persist();
       }
     });
+  }
+
+  protected async startTimer(): Promise<void> {
+    if (this.timerStartedAt() || this.done()) return;
+    this.timerStartedAt.set(new Date().toISOString());
+    try {
+      const { timerStartedAt } = await this.api.startWorkoutTimer(this.id());
+      this.timerStartedAt.set(timerStartedAt);
+    } catch (err) {
+      this.timerStartedAt.set(null);
+      this.error.set(errorMessage(err));
+    }
+  }
+
+  protected startRest(): void {
+    this.setRest({ start: Date.now(), last: this.rest().last });
+  }
+
+  protected stopRest(): void {
+    const elapsed = this.restElapsed();
+    this.setRest({ start: null, last: elapsed === null ? this.rest().last : Math.round(elapsed) });
+  }
+
+  private readRest(id: string): RestState {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(restKey(id)) ?? 'null') as RestState | null;
+      return { start: parsed?.start ?? null, last: parsed?.last ?? null };
+    } catch {
+      return { start: null, last: null };
+    }
+  }
+
+  private setRest(state: RestState): void {
+    this.rest.set(state);
+    if (state.start === null && state.last === null) localStorage.removeItem(restKey(this.id()));
+    else localStorage.setItem(restKey(this.id()), JSON.stringify(state));
   }
 
   protected lastSet(e: ExerciseState, index: number): string | null {
@@ -134,6 +199,7 @@ export class WorkoutPageComponent {
   protected toggle(ei: number, si: number): void {
     const set = this.exercises()[ei]?.sets[si];
     if (!set) return;
+    if (!set.done) void this.startTimer();
     if (!set.done && (set.reps === null || set.weight === null)) {
       this.updateSet(ei, si, { reps: set.reps ?? 0, weight: set.weight ?? 0, done: true });
       return;
@@ -209,6 +275,7 @@ export class WorkoutPageComponent {
     try {
       const updated = await this.api.completeWorkout(this.id(), this.payload());
       this.workout.set(updated);
+      this.setRest({ start: null, last: null });
       this.editing.set(false);
       window.scrollTo({ top: 0 });
     } catch (err) {
@@ -238,6 +305,7 @@ export class WorkoutPageComponent {
     this.busy.set('discard');
     try {
       await this.api.deleteWorkout(this.id());
+      this.setRest({ start: null, last: null });
       await this.router.navigateByUrl('/');
     } catch (err) {
       this.error.set(errorMessage(err));

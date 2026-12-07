@@ -166,6 +166,8 @@ export const workouts = pgTable(
     status: workoutStatus().notNull().default('in_progress'),
     startedAt: createdAt(),
     completedAt: timestamp({ withTimezone: true }),
+    timerStartedAt: timestamp({ withTimezone: true }),
+    durationSec: integer(),
     notes: text(),
   },
   (t) => [index().on(t.userId, t.date)],

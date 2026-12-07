@@ -11,6 +11,14 @@ import { lastPerformance } from '../last-performance.js';
 const { workouts, workoutSets, planDays, planExercises, plans, exercises } = schema;
 const PAGE = 20;
 
+type WorkoutTimes = Pick<typeof workouts.$inferSelect, 'durationSec' | 'startedAt' | 'completedAt' | 'timerStartedAt'>;
+
+function durationOf(w: WorkoutTimes): number | null {
+  if (w.durationSec !== null) return w.durationSec;
+  if (!w.completedAt || w.timerStartedAt) return null;
+  return Math.round((w.completedAt.getTime() - w.startedAt.getTime()) / 1000);
+}
+
 async function ownedWorkout(userId: string, id: string) {
   const [w] = await db.select().from(workouts).where(and(eq(workouts.id, id), eq(workouts.userId, userId)));
   return w ?? notFound('Workout not found.');
@@ -65,18 +73,24 @@ async function loadDetail(userId: string, id: string): Promise<WorkoutDetail> {
     status: w.status,
     startedAt: w.startedAt.toISOString(),
     completedAt: w.completedAt?.toISOString() ?? null,
+    timerStartedAt: w.timerStartedAt?.toISOString() ?? null,
+    durationSec: durationOf(w),
     notes: w.notes,
     exercises: list,
   };
 }
 
 async function saveSets(userId: string, id: string, input: WorkoutSaveInput, complete: boolean) {
-  await ownedWorkout(userId, id);
+  const w = await ownedWorkout(userId, id);
   const owned = await ownedExerciseIds(userId, input.sets.map((s) => s.exerciseId));
   if (input.sets.some((s) => !owned.has(s.exerciseId))) throw new HTTPException(400, { message: 'Unknown exercise.' });
   const update: Partial<typeof workouts.$inferInsert> = {};
   if (input.notes !== undefined) update.notes = input.notes;
-  if (complete) Object.assign(update, { status: 'done', completedAt: new Date() });
+  if (complete && w.status !== 'done') {
+    const now = new Date();
+    const durationSec = w.timerStartedAt ? Math.round((now.getTime() - w.timerStartedAt.getTime()) / 1000) : null;
+    Object.assign(update, { status: 'done', completedAt: now, durationSec });
+  }
   await db.batch([
     db.delete(workoutSets).where(eq(workoutSets.workoutId, id)),
     ...(input.sets.length ? [db.insert(workoutSets).values(input.sets.map((s) => ({ ...s, workoutId: id })))] : []),
@@ -96,6 +110,8 @@ export const workoutRoutes = new Hono<AppEnv>()
         status: workouts.status,
         startedAt: workouts.startedAt,
         completedAt: workouts.completedAt,
+        timerStartedAt: workouts.timerStartedAt,
+        durationSec: workouts.durationSec,
         exerciseCount: countDistinct(workoutSets.exerciseId),
         setCount: count(workoutSets.id),
         volume: sum(sql`${workoutSets.reps} * ${workoutSets.weight}`).mapWith(Number),
@@ -115,7 +131,7 @@ export const workoutRoutes = new Hono<AppEnv>()
       exerciseCount: r.exerciseCount,
       setCount: r.setCount,
       volume: r.volume ?? 0,
-      durationMin: r.completedAt ? Math.max(1, Math.round((r.completedAt.getTime() - r.startedAt.getTime()) / 60000)) : null,
+      durationSec: durationOf(r),
     }));
     return c.json<Page<WorkoutSummary>>({ items, nextCursor: rows.length > PAGE ? String(offset + PAGE) : null });
   })
@@ -149,6 +165,18 @@ export const workoutRoutes = new Hono<AppEnv>()
     const userId = c.get('userId');
     await saveSets(userId, c.req.param('id'), await body(c, workoutSaveInput), false);
     return c.json({ ok: true });
+  })
+  .post('/:id/start', async (c) => {
+    const userId = c.get('userId');
+    const id = c.req.param('id');
+    const w = await ownedWorkout(userId, id);
+    if (w.status === 'done') throw new HTTPException(409, { message: 'This workout is already finished.' });
+    const [row] = await db
+      .update(workouts)
+      .set({ timerStartedAt: sql`coalesce(${workouts.timerStartedAt}, now())` })
+      .where(eq(workouts.id, id))
+      .returning({ timerStartedAt: workouts.timerStartedAt });
+    return c.json({ timerStartedAt: row?.timerStartedAt?.toISOString() ?? null });
   })
   .post('/:id/complete', async (c) => {
     const userId = c.get('userId');
