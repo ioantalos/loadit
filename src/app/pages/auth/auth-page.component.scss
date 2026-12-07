@@ -80,3 +80,14 @@ form {
     font-weight: 600;
   }
 }
+
+.sent {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+
+  h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+}

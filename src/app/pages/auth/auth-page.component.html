@@ -5,6 +5,13 @@
     <p class="muted">{{ signup() ? 'Plan your week. Log every set.' : 'Sign in to see today’s training.' }}</p>
   </header>
 
+  @if (sentTo(); as email) {
+  <div class="card sent" role="status">
+    <h2>Check your inbox</h2>
+    <p class="muted">We sent a verification link to <strong>{{ email }}</strong>. Open it to finish signing in.</p>
+    <button type="button" class="btn secondary block" (click)="sentTo.set(null)">Back</button>
+  </div>
+  } @else {
   <div class="card">
     <button type="button" class="btn secondary block" [disabled]="busy() !== null" (click)="google()">
       <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
@@ -54,6 +61,7 @@
       </button>
     </form>
   </div>
+  }
 
   <p class="switch muted">
     @if (signup()) {

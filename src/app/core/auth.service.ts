@@ -8,7 +8,7 @@ export interface SessionUser {
   image?: string | null;
 }
 
-type Result = { ok: true } | { ok: false; message: string };
+type Result = { ok: true } | { ok: false; message: string } | { ok: 'verify'; email: string };
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -28,17 +28,17 @@ export class AuthService {
   }
 
   async signIn(email: string, password: string): Promise<Result> {
-    const { data, error } = await this.client.signIn.email({ email, password });
+    const { data, error } = await this.client.signIn.email({ email, password, callbackURL: '/' });
+    if (error?.status === 403) return { ok: 'verify', email };
     if (error || !data) return { ok: false, message: error?.message ?? 'Could not sign in.' };
     await this.load();
     return { ok: true };
   }
 
   async signUp(name: string, email: string, password: string): Promise<Result> {
-    const { data, error } = await this.client.signUp.email({ name, email, password });
+    const { data, error } = await this.client.signUp.email({ name, email, password, callbackURL: '/' });
     if (error || !data) return { ok: false, message: error?.message ?? 'Could not create your account.' };
-    await this.load();
-    return { ok: true };
+    return { ok: 'verify', email };
   }
 
   async signInWithGoogle(): Promise<Result> {

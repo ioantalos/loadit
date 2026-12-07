@@ -23,6 +23,7 @@ export class AuthPageComponent {
     this.error() ? 'Google sign-in failed. Please try again or use your email and password.' : null,
   );
   protected readonly submitted = signal(false);
+  protected readonly sentTo = signal<string | null>(null);
 
   protected readonly form = this.fb.group({
     name: [''],
@@ -46,7 +47,8 @@ export class AuthPageComponent {
       ? await this.auth.signUp(name.trim(), email.trim(), password)
       : await this.auth.signIn(email.trim(), password);
     this.busy.set(null);
-    if (result.ok) await this.router.navigateByUrl('/');
+    if (result.ok === 'verify') this.sentTo.set(result.email);
+    else if (result.ok) await this.router.navigateByUrl('/');
     else this.message.set(result.message);
   }
 
@@ -54,7 +56,7 @@ export class AuthPageComponent {
     this.message.set(null);
     this.busy.set('google');
     const result = await this.auth.signInWithGoogle();
-    if (!result.ok) {
+    if (result.ok === false) {
       this.busy.set(null);
       this.message.set(result.message);
     }
