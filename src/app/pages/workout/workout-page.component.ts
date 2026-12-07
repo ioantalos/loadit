@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
+import { PreferencesService } from '../../core/preferences.service';
 import { formatLong, relativeDay } from '../../core/dates';
 import { formatClock, formatCompact, formatDuration, formatNumber } from '../../core/format';
 import { errorMessage } from '../../core/http';
@@ -66,6 +67,7 @@ function initialSets(e: WorkoutExercise): SetRow[] {
 export class WorkoutPageComponent {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
+  private readonly prefs = inject(PreferencesService);
 
   readonly id = input.required<string>();
   protected readonly workout = httpResource<WorkoutDetail>(() => `/api/workouts/${this.id()}`);
@@ -163,7 +165,8 @@ export class WorkoutPageComponent {
   }
 
   protected startRest(): void {
-    this.setRest({ start: Date.now(), last: this.rest().last });
+    const running = this.restElapsed();
+    this.setRest({ start: Date.now(), last: running === null ? this.rest().last : Math.round(running) });
   }
 
   protected stopRest(): void {
@@ -199,7 +202,10 @@ export class WorkoutPageComponent {
   protected toggle(ei: number, si: number): void {
     const set = this.exercises()[ei]?.sets[si];
     if (!set) return;
-    if (!set.done) void this.startTimer();
+    if (!set.done) {
+      void this.startTimer();
+      if (this.prefs.autoRest()) this.startRest();
+    }
     if (!set.done && (set.reps === null || set.weight === null)) {
       this.updateSet(ei, si, { reps: set.reps ?? 0, weight: set.weight ?? 0, done: true });
       return;
