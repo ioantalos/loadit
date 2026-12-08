@@ -28,6 +28,11 @@
   --down-bg: #fee2e2;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.04);
   --nav-bg: rgba(255, 255, 255, 0.85);
+  --muscle-body: #ececec;
+  --muscle-idle: #dedede;
+  --muscle-secondary: #8c8c8c;
+  --muscle-primary: #0a0a0a;
+  --muscle-gap: var(--surface);
 }
 
 [data-theme='dark'] {
@@ -54,6 +59,11 @@
   --down-bg: rgba(248, 113, 113, 0.14);
   --shadow: none;
   --nav-bg: rgba(20, 20, 20, 0.85);
+  --muscle-body: #262626;
+  --muscle-idle: #363636;
+  --muscle-secondary: #8a8a8a;
+  --muscle-primary: #fafafa;
+  --muscle-gap: var(--surface);
 }
 
 :root {

@@ -15,10 +15,11 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { PreferencesService } from '../../core/preferences.service';
 import { formatLong, relativeDay } from '../../core/dates';
-import { formatClock, formatCompact, formatDuration, formatNumber } from '../../core/format';
+import { formatClock, formatCompact, formatDuration, formatMuscles, formatNumber } from '../../core/format';
 import { errorMessage } from '../../core/http';
 import type { WorkoutDetail, WorkoutExercise } from '../../shared/validation/api.types';
 import type { WorkoutSaveInput } from '../../shared/validation/gym.schema';
+import { MuscleMapComponent } from '../../shared/charts/muscle-map.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 
 interface SetRow {
@@ -30,6 +31,10 @@ interface SetRow {
 interface ExerciseState {
   exerciseId: string;
   name: string;
+  note: string | null;
+  muscles: string;
+  primaryMuscle: WorkoutExercise['primaryMuscle'];
+  secondaryMuscles: WorkoutExercise['secondaryMuscles'];
   target: string | null;
   last: WorkoutExercise['last'];
   sets: SetRow[];
@@ -59,7 +64,7 @@ function initialSets(e: WorkoutExercise): SetRow[] {
 
 @Component({
   selector: 'app-workout-page',
-  imports: [RouterLink, IconComponent],
+  imports: [RouterLink, IconComponent, MuscleMapComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './workout-page.component.html',
   styleUrl: './workout-page.component.scss',
@@ -134,6 +139,10 @@ export class WorkoutPageComponent {
           w.exercises.map((e) => ({
             exerciseId: e.exerciseId,
             name: e.name,
+            note: e.note,
+            muscles: formatMuscles(e.primaryMuscle, e.secondaryMuscles),
+            primaryMuscle: e.primaryMuscle,
+            secondaryMuscles: e.secondaryMuscles,
             target:
               e.targetSets !== null
                 ? `${e.targetSets} × ${e.targetReps}${e.targetWeight !== null ? ` · ${formatNumber(e.targetWeight)} kg` : ''}`

@@ -4,10 +4,10 @@ import type { BatchItem } from 'drizzle-orm/batch';
 import type { Plan, PlanSummary } from '../../../src/app/shared/validation/api.types.js';
 import { planInput, type PlanInput } from '../../../src/app/shared/validation/gym.schema.js';
 import { db, schema } from '../db/index.js';
-import { ensureExercises, exerciseKey } from '../exercises.js';
+import { ensureUserExercises } from '../catalog.js';
 import { body, notFound, type AppEnv } from '../http.js';
 
-const { plans, planDays, planExercises, exercises } = schema;
+const { plans, planDays, planExercises, exercises, exerciseCatalog } = schema;
 
 type Batch = [BatchItem<'pg'>, ...BatchItem<'pg'>[]];
 
@@ -31,13 +31,18 @@ export async function loadPlan(userId: string, where: { id?: string; active?: tr
           id: planExercises.id,
           planDayId: planExercises.planDayId,
           exerciseId: planExercises.exerciseId,
+          catalogId: exercises.catalogId,
           name: exercises.name,
+          note: planExercises.note,
           targetSets: planExercises.targetSets,
           targetReps: planExercises.targetReps,
           targetWeight: planExercises.targetWeight,
+          primaryMuscle: exerciseCatalog.primaryMuscle,
+          secondaryMuscles: exerciseCatalog.secondaryMuscles,
         })
         .from(planExercises)
         .innerJoin(exercises, eq(exercises.id, planExercises.exerciseId))
+        .leftJoin(exerciseCatalog, eq(exerciseCatalog.id, exercises.catalogId))
         .where(
           inArray(
             planExercises.planDayId,
@@ -61,10 +66,14 @@ export async function loadPlan(userId: string, where: { id?: string; active?: tr
         .map((e) => ({
           id: e.id,
           exerciseId: e.exerciseId,
+          catalogId: e.catalogId,
           name: e.name,
+          note: e.note,
           targetSets: e.targetSets,
           targetReps: e.targetReps,
           targetWeight: e.targetWeight,
+          primaryMuscle: e.primaryMuscle,
+          secondaryMuscles: e.secondaryMuscles ?? [],
         })),
     })),
   };
@@ -78,7 +87,8 @@ function exerciseRows(input: PlanInput, dayIds: string[], ids: Map<string, strin
   return sortDays(input).flatMap((day, i) =>
     day.exercises.map((e, position) => ({
       planDayId: dayIds[i] ?? '',
-      exerciseId: ids.get(exerciseKey(e.name)) ?? '',
+      exerciseId: ids.get(e.catalogId) ?? '',
+      note: e.note || null,
       targetSets: e.targetSets,
       targetReps: e.targetReps,
       targetWeight: e.targetWeight,
@@ -117,7 +127,7 @@ export const planRoutes = new Hono<AppEnv>()
   .post('/', async (c) => {
     const userId = c.get('userId');
     const input = await body(c, planInput);
-    const ids = await ensureExercises(userId, input.days.flatMap((d) => d.exercises.map((e) => e.name)));
+    const ids = await ensureUserExercises(userId, input.days.flatMap((d) => d.exercises.map((e) => e.catalogId)));
     const [existing] = await db.select({ id: plans.id }).from(plans).where(and(eq(plans.userId, userId), eq(plans.isActive, true))).limit(1);
     const planId = crypto.randomUUID();
     const days = sortDays(input);
@@ -136,7 +146,7 @@ export const planRoutes = new Hono<AppEnv>()
     const current = await loadPlan(userId, { id: planId });
     if (!current) notFound('Plan not found.');
     const input = await body(c, planInput);
-    const ids = await ensureExercises(userId, input.days.flatMap((d) => d.exercises.map((e) => e.name)));
+    const ids = await ensureUserExercises(userId, input.days.flatMap((d) => d.exercises.map((e) => e.catalogId)));
     const days = sortDays(input);
     // Reuse day ids by weekday so workouts stay linked to their plan day.
     const byWeekday = new Map(current.days.map((d) => [d.weekday, d.id]));

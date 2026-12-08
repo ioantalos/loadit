@@ -2,7 +2,9 @@ import { eq, ne, sql } from 'drizzle-orm';
 import { Hono, type MiddlewareHandler } from 'hono';
 import type { AdminUser } from '../../../src/app/shared/validation/api.types.js';
 import { db, schema } from '../db/index.js';
-import { notFound, type AppEnv } from '../http.js';
+import { catalogExerciseInput } from '../../../src/app/shared/validation/gym.schema.js';
+import { createCatalogExercise, updateCatalogExercise } from '../catalog.js';
+import { body, notFound, type AppEnv } from '../http.js';
 import { planRoutes } from './plans.js';
 
 const { user } = schema;
@@ -47,5 +49,7 @@ export const adminRoutes = new Hono<AppEnv>()
     const [row] = await db.select(columns).from(user).where(eq(user.id, c.req.param('userId')));
     return row ? c.json(toAdminUser(row)) : notFound('User not found.');
   })
+  .post('/catalog', async (c) => c.json(await createCatalogExercise(await body(c, catalogExerciseInput), c.get('adminId') ?? ''), 201))
+  .put('/catalog/:id', async (c) => c.json(await updateCatalogExercise(c.req.param('id'), await body(c, catalogExerciseInput))))
   .use('/users/:userId/plans/*', asTargetUser)
   .route('/users/:userId/plans', planRoutes);

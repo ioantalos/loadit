@@ -6,10 +6,18 @@ import { ApiService, plansUrl } from '../../core/api.service';
 import { errorMessage } from '../../core/http';
 import type { AdminUser, Plan } from '../../shared/validation/api.types';
 import { planInput, type PlanInput } from '../../shared/validation/gym.schema';
+import { CatalogService } from '../../core/catalog.service';
+import { formatMuscles } from '../../core/format';
+import { MuscleMapComponent } from '../../shared/charts/muscle-map.component';
+import { ExercisePickerComponent } from '../../shared/ui/exercise-picker.component';
 import { IconComponent } from '../../shared/ui/icon.component';
+import type { CatalogExercise } from '../../shared/validation/api.types';
 
 interface ExerciseDraft {
+  catalogId: string | null;
+  /** Official name, or the old free-text name until a library exercise is chosen. */
   name: string;
+  note: string;
   sets: number | null;
   reps: number | null;
   weight: number | null;
@@ -35,12 +43,12 @@ const SPREAD: Record<number, number[]> = {
   7: [1, 2, 3, 4, 5, 6, 0],
 };
 const order = (weekday: number) => (weekday + 6) % 7;
-const blankExercise = (): ExerciseDraft => ({ name: '', sets: 3, reps: 10, weight: null });
+const blankExercise = (): ExerciseDraft => ({ catalogId: null, name: '', note: '', sets: 3, reps: 10, weight: null });
 const dayLabel = (i: number) => `Day ${String.fromCharCode(65 + i)}`;
 
 @Component({
   selector: 'app-plan-editor-page',
-  imports: [RouterLink, IconComponent],
+  imports: [RouterLink, IconComponent, ExercisePickerComponent, MuscleMapComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './plan-editor-page.component.html',
   styleUrl: './plan-editor-page.component.scss',
@@ -48,6 +56,7 @@ const dayLabel = (i: number) => `Day ${String.fromCharCode(65 + i)}`;
 export class PlanEditorPageComponent {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
+  protected readonly catalog = inject(CatalogService);
 
   readonly id = input<string>();
   /** Set on admin routes: the plan belongs to this user. */
@@ -90,7 +99,9 @@ export class PlanEditorPageComponent {
             weekday: d.weekday,
             name: d.name,
             exercises: d.exercises.map((e) => ({
+              catalogId: e.catalogId,
               name: e.name,
+              note: e.note ?? '',
               sets: e.targetSets,
               reps: e.targetReps,
               weight: e.targetWeight,
@@ -128,9 +139,40 @@ export class PlanEditorPageComponent {
     this.patchDay(di, (d) => ({ ...d, name: value }));
   }
 
-  protected setExercise(di: number, ei: number, field: keyof ExerciseDraft, raw: string): void {
+  protected readonly picking = signal<{ di: number; ei: number } | null>(null);
+  protected readonly pickerOpen = computed(() => this.picking() !== null);
+  protected readonly pickingId = computed(() => {
+    const target = this.picking();
+    return target ? (this.days()[target.di]?.exercises[target.ei]?.catalogId ?? null) : null;
+  });
+
+  protected openPicker(di: number, ei: number): void {
+    this.picking.set({ di, ei });
+  }
+
+  protected closePicker(open: boolean): void {
+    if (!open) this.picking.set(null);
+  }
+
+  protected pick(entry: CatalogExercise): void {
+    const target = this.picking();
+    if (!target) return;
+    this.patchDay(target.di, (d) => ({
+      ...d,
+      exercises: d.exercises.map((e, i) => (i === target.ei ? { ...e, catalogId: entry.id, name: entry.name } : e)),
+    }));
+  }
+
+  protected muscles(catalogId: string | null): { primary: CatalogExercise['primaryMuscle']; secondary: CatalogExercise['secondaryMuscles']; text: string } | null {
+    const entry = catalogId ? this.catalog.byId().get(catalogId) : undefined;
+    return entry
+      ? { primary: entry.primaryMuscle, secondary: entry.secondaryMuscles, text: formatMuscles(entry.primaryMuscle, entry.secondaryMuscles) }
+      : null;
+  }
+
+  protected setExercise(di: number, ei: number, field: 'note' | 'sets' | 'reps' | 'weight', raw: string): void {
     const value =
-      field === 'name' ? raw : raw.trim() === '' ? null : Number.isFinite(Number(raw.replace(',', '.'))) ? Number(raw.replace(',', '.')) : null;
+      field === 'note' ? raw : raw.trim() === '' ? null : Number.isFinite(Number(raw.replace(',', '.'))) ? Number(raw.replace(',', '.')) : null;
     this.patchDay(di, (d) => ({
       ...d,
       exercises: d.exercises.map((e, i) => (i === ei ? { ...e, [field]: value } : e)),
@@ -167,9 +209,10 @@ export class PlanEditorPageComponent {
         weekday: d.weekday,
         name: d.name,
         exercises: d.exercises
-          .filter((e) => e.name.trim() !== '')
+          .filter((e) => e.catalogId || e.note.trim() || e.name.trim())
           .map((e) => ({
-            name: e.name,
+            catalogId: e.catalogId ?? '',
+            note: e.note.trim() || null,
             targetSets: Math.round(e.sets ?? 0),
             targetReps: Math.round(e.reps ?? 0),
             targetWeight: e.weight,

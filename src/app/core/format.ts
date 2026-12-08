@@ -1,3 +1,5 @@
+import { MUSCLE_LABELS, type Muscle } from '../shared/validation/gym.schema';
+
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 const plain = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
 
@@ -23,4 +25,11 @@ export function formatClock(sec: number): string {
   const mm = String(Math.floor((s % 3600) / 60)).padStart(h ? 2 : 1, '0');
   const ss = String(s % 60).padStart(2, '0');
   return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+/** "Chest · triceps, front delts": primary muscle, then the synergists. */
+export function formatMuscles(primary: Muscle | null, secondary: readonly Muscle[] = []): string {
+  if (!primary) return '';
+  const rest = secondary.map((m) => MUSCLE_LABELS[m].toLowerCase());
+  return rest.length ? `${MUSCLE_LABELS[primary]} · ${rest.join(', ')}` : MUSCLE_LABELS[primary];
 }

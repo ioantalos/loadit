@@ -1,4 +1,5 @@
 import { relations, sql } from 'drizzle-orm';
+import { EQUIPMENT, MUSCLES } from '../../../src/app/shared/validation/gym.schema.js';
 import {
   boolean,
   date,
@@ -88,6 +89,28 @@ export const verification = pgTable(
 );
 
 // App tables
+export const muscle = pgEnum('muscle', MUSCLES);
+export const equipment = pgEnum('equipment', EQUIPMENT);
+
+// Shared exercise library: users pick from it, admins maintain it.
+export const exerciseCatalog = pgTable(
+  'exercise_catalog',
+  {
+    id: id(),
+    slug: text().notNull().unique(),
+    name: text().notNull(),
+    aliases: text().array().notNull().default(sql`'{}'::text[]`),
+    primaryMuscle: muscle().notNull(),
+    secondaryMuscles: muscle().array().notNull().default(sql`'{}'::muscle[]`),
+    equipment: equipment().notNull(),
+    createdBy: text().references(() => user.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex('exercise_catalog_name_unique').on(sql`lower(${t.name})`)],
+);
+
+// A user's own copy of a library exercise; its id keys their history and progress.
 export const exercises = pgTable(
   'exercises',
   {
@@ -95,10 +118,14 @@ export const exercises = pgTable(
     userId: text()
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
+    catalogId: text().references(() => exerciseCatalog.id, { onDelete: 'restrict' }),
     name: text().notNull(),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex('exercises_user_name_unique').on(t.userId, sql`lower(${t.name})`)],
+  (t) => [
+    uniqueIndex('exercises_user_name_unique').on(t.userId, sql`lower(${t.name})`),
+    uniqueIndex('exercises_user_catalog_unique').on(t.userId, t.catalogId),
+  ],
 );
 
 export const plans = pgTable(
@@ -147,6 +174,7 @@ export const planExercises = pgTable(
     targetSets: integer().notNull(),
     targetReps: integer().notNull(),
     targetWeight: doublePrecision(),
+    note: text(),
     position: integer().notNull(),
   },
   (t) => [index().on(t.planDayId)],

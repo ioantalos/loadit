@@ -92,7 +92,15 @@
     @for (e of exercises(); track e.exerciseId; let ei = $index) {
       <section class="card exercise" [attr.aria-labelledby]="'ex-' + ei">
         <header>
-          <h2 [id]="'ex-' + ei">{{ e.name }}</h2>
+          @if (e.primaryMuscle) {
+            <app-muscle-map class="thumb" view="auto" [primary]="e.primaryMuscle" [secondary]="e.secondaryMuscles" />
+          }
+          <div class="ex-title">
+            <h2 [id]="'ex-' + ei">{{ e.name }}@if (e.note) {<span class="note"> – {{ e.note }}</span>}</h2>
+            @if (e.muscles) {
+              <p class="muscles">{{ e.muscles }}</p>
+            }
+          </div>
           @if (e.target) {
             <span class="target">{{ e.target }}</span>
           }

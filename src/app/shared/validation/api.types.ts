@@ -1,12 +1,30 @@
+import type { Equipment, Muscle } from './gym.schema.js';
+
 export interface Exercise {
   id: string;
   name: string;
 }
 
-export interface PlanExercise {
+export interface CatalogExercise {
+  id: string;
+  name: string;
+  aliases: string[];
+  primaryMuscle: Muscle;
+  secondaryMuscles: Muscle[];
+  equipment: Equipment;
+}
+
+export interface ExerciseMuscles {
+  primaryMuscle: Muscle | null;
+  secondaryMuscles: Muscle[];
+}
+
+export interface PlanExercise extends ExerciseMuscles {
   id: string;
   exerciseId: string;
+  catalogId: string | null;
   name: string;
+  note: string | null;
   targetSets: number;
   targetReps: number;
   targetWeight: number | null;
@@ -89,9 +107,10 @@ export interface WorkoutSummary {
   durationSec: number | null;
 }
 
-export interface WorkoutExercise {
+export interface WorkoutExercise extends ExerciseMuscles {
   exerciseId: string;
   name: string;
+  note: string | null;
   targetSets: number | null;
   targetReps: number | null;
   targetWeight: number | null;

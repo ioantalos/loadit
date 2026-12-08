@@ -1,0 +1,172 @@
+@use '../../../styles/tokens' as *;
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+
+  h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+}
+
+.editor-body {
+  display: grid;
+  gap: $space-4;
+
+  @include up($bp-sm) {
+    grid-template-columns: minmax(0, 1fr) 180px;
+  }
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+  min-width: 0;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $space-3;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 6px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-2);
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  cursor: pointer;
+
+  &.on {
+    background: var(--inverse);
+    border-color: var(--inverse);
+    color: var(--on-inverse);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $space-2;
+
+  app-muscle-map {
+    width: 100%;
+    max-width: 220px;
+    aspect-ratio: 256 / 250;
+  }
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--text-3);
+}
+
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+
+  &.primary {
+    background: var(--muscle-primary);
+  }
+
+  &.secondary {
+    margin-left: 8px;
+    background: var(--muscle-secondary);
+  }
+}
+
+.actions {
+  display: flex;
+  gap: $space-2;
+}
+
+.count {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  width: 100%;
+  padding: 10px $space-4 10px 10px;
+  border-radius: 20px;
+  text-align: left;
+
+  &:hover,
+  &.current {
+    border-color: var(--border-strong);
+  }
+
+  > .icon {
+    flex: none;
+    margin-left: auto;
+    color: var(--text-3);
+  }
+}
+
+.thumb {
+  flex: none;
+  width: 32px;
+  height: 56px;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  strong {
+    font-weight: 600;
+  }
+
+  .muted {
+    overflow: hidden;
+    font-size: 0.8125rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .small {
+    font-size: 0.75rem;
+  }
+}

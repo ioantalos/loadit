@@ -89,8 +89,7 @@
 
   header {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
+    align-items: center;
     gap: $space-3;
   }
 
@@ -99,6 +98,34 @@
     font-weight: 600;
     letter-spacing: -0.02em;
   }
+
+  .note {
+    font-weight: 500;
+    color: var(--text-3);
+  }
+
+  .thumb {
+    flex: none;
+    width: 28px;
+    height: 48px;
+  }
+
+  .target {
+    margin-left: auto;
+  }
+}
+
+.ex-title {
+  min-width: 0;
+}
+
+.muscles {
+  margin: 2px 0 0;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  color: var(--text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .target {

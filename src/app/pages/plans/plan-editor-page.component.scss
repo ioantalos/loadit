@@ -135,8 +135,62 @@ legend {
     border-top: 0;
   }
 
-  .name {
+  .note {
+    min-height: 40px;
+    font-size: 0.9375rem;
+  }
+}
+
+.pick {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px $space-3 6px 6px;
+  border: 1px solid var(--border);
+  border-radius: $radius;
+  background: var(--surface-2);
+  text-align: left;
+  --muscle-gap: var(--surface-2);
+
+  &.unset {
+    padding-left: $space-4;
+    border-style: dashed;
+    background: transparent;
+  }
+
+  &:hover {
+    border-color: var(--border-strong);
+  }
+
+  > .icon {
+    flex: none;
+    margin-left: auto;
+    color: var(--text-3);
+  }
+}
+
+.thumb {
+  flex: none;
+  width: 30px;
+  height: 52px;
+}
+
+.pick-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  strong {
     font-weight: 600;
+  }
+
+  .muted {
+    overflow: hidden;
+    font-size: 0.8125rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 

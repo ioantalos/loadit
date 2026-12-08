@@ -69,6 +69,12 @@ export const routes: Routes = [
               import('./pages/admin/admin-users-page.component').then((m) => m.AdminUsersPageComponent),
           },
           {
+            path: 'exercises',
+            title: 'Exercises · Admin · LoadIt',
+            loadComponent: () =>
+              import('./pages/admin/admin-exercises-page.component').then((m) => m.AdminExercisesPageComponent),
+          },
+          {
             path: 'users/:userId',
             title: 'Programs · Admin · LoadIt',
             loadComponent: () => import('./pages/plans/plans-page.component').then((m) => m.PlansPageComponent),

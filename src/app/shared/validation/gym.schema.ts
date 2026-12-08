@@ -2,6 +2,61 @@ import * as z from 'zod/mini';
 
 export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 
+export const MUSCLES = [
+  'chest',
+  'lats',
+  'upper_back',
+  'front_delts',
+  'side_delts',
+  'rear_delts',
+  'biceps',
+  'triceps',
+  'forearms',
+  'abs',
+  'obliques',
+  'lower_back',
+  'glutes',
+  'quads',
+  'hamstrings',
+  'adductors',
+  'calves',
+] as const;
+export type Muscle = (typeof MUSCLES)[number];
+
+export const MUSCLE_LABELS: Record<Muscle, string> = {
+  chest: 'Chest',
+  lats: 'Lats',
+  upper_back: 'Upper back & traps',
+  front_delts: 'Front delts',
+  side_delts: 'Side delts',
+  rear_delts: 'Rear delts',
+  biceps: 'Biceps',
+  triceps: 'Triceps',
+  forearms: 'Forearms',
+  abs: 'Abs',
+  obliques: 'Obliques',
+  lower_back: 'Lower back',
+  glutes: 'Glutes',
+  quads: 'Quads',
+  hamstrings: 'Hamstrings',
+  adductors: 'Adductors',
+  calves: 'Calves',
+};
+
+export const EQUIPMENT = ['barbell', 'dumbbell', 'machine', 'cable', 'bodyweight', 'kettlebell', 'band', 'other'] as const;
+export type Equipment = (typeof EQUIPMENT)[number];
+
+export const EQUIPMENT_LABELS: Record<Equipment, string> = {
+  barbell: 'Barbell',
+  dumbbell: 'Dumbbell',
+  machine: 'Machine',
+  cable: 'Cable',
+  bodyweight: 'Bodyweight',
+  kettlebell: 'Kettlebell',
+  band: 'Band',
+  other: 'Other',
+};
+
 export const isoDate = z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date.'));
 
 const name = (max: number, label: string) =>
@@ -10,7 +65,8 @@ const name = (max: number, label: string) =>
     .check(z.trim(), z.minLength(1, `Please enter a ${label}.`), z.maxLength(max, `The ${label} is too long.`));
 
 export const planExerciseInput = z.object({
-  name: name(60, 'exercise name'),
+  catalogId: z.string('Choose an exercise from the list.').check(z.minLength(1, 'Choose an exercise from the list.')),
+  note: z.nullable(z.string().check(z.trim(), z.maxLength(120, 'The note is too long (120 characters max).'))),
   targetSets: z.int().check(z.minimum(1, 'At least 1 set.'), z.maximum(10, 'At most 10 sets.')),
   targetReps: z.int().check(z.minimum(1, 'At least 1 rep.'), z.maximum(100, 'At most 100 reps.')),
   targetWeight: z.nullable(z.number().check(z.gte(0, 'Weight cannot be negative.'), z.lte(1000, 'Weight is too high.'))),
@@ -56,6 +112,19 @@ export const workoutDurationInput = z.object({
   durationSec: z.int().check(z.minimum(60), z.maximum(24 * 3600)),
 });
 
+export const catalogExerciseInput = z
+  .object({
+    name: name(60, 'exercise name'),
+    aliases: z.array(z.string().check(z.trim(), z.minLength(1), z.maxLength(60))).check(z.maxLength(10, 'At most 10 alternative names.')),
+    primaryMuscle: z.enum(MUSCLES, 'Choose the primary muscle.'),
+    secondaryMuscles: z.array(z.enum(MUSCLES)).check(z.maxLength(3, 'Choose at most 3 secondary muscles.')),
+    equipment: z.enum(EQUIPMENT, 'Choose the equipment.'),
+  })
+  .check(
+    z.refine((e) => !e.secondaryMuscles.includes(e.primaryMuscle), 'The primary muscle can’t also be secondary.'),
+    z.refine((e) => new Set(e.secondaryMuscles).size === e.secondaryMuscles.length, 'Each secondary muscle can be picked once.'),
+  );
+
 export type PlanInput = z.infer<typeof planInput>;
 export type PlanDayInput = z.infer<typeof planDayInput>;
 export type PlanExerciseInput = z.infer<typeof planExerciseInput>;
@@ -63,3 +132,4 @@ export type WorkoutStartInput = z.infer<typeof workoutStartInput>;
 export type WorkoutSetInput = z.infer<typeof workoutSetInput>;
 export type WorkoutSaveInput = z.infer<typeof workoutSaveInput>;
 export type WorkoutDurationInput = z.infer<typeof workoutDurationInput>;
+export type CatalogExerciseInput = z.infer<typeof catalogExerciseInput>;

@@ -8,7 +8,7 @@ import { ownedExerciseIds } from '../exercises.js';
 import { body, notFound, type AppEnv } from '../http.js';
 import { lastPerformance } from '../last-performance.js';
 
-const { workouts, workoutSets, planDays, planExercises, plans, exercises } = schema;
+const { workouts, workoutSets, planDays, planExercises, plans, exercises, exerciseCatalog } = schema;
 const PAGE = 20;
 
 type WorkoutTimes = Pick<typeof workouts.$inferSelect, 'durationSec' | 'startedAt' | 'completedAt' | 'timerStartedAt'>;
@@ -33,9 +33,12 @@ async function loadDetail(userId: string, id: string): Promise<WorkoutDetail> {
       setNumber: workoutSets.setNumber,
       reps: workoutSets.reps,
       weight: workoutSets.weight,
+      primaryMuscle: exerciseCatalog.primaryMuscle,
+      secondaryMuscles: exerciseCatalog.secondaryMuscles,
     })
     .from(workoutSets)
     .innerJoin(exercises, eq(exercises.id, workoutSets.exerciseId))
+    .leftJoin(exerciseCatalog, eq(exerciseCatalog.id, exercises.catalogId))
     .where(eq(workoutSets.workoutId, id))
     .orderBy(asc(workoutSets.setNumber));
   const targets = w.planDayId
@@ -43,21 +46,36 @@ async function loadDetail(userId: string, id: string): Promise<WorkoutDetail> {
         .select({
           exerciseId: planExercises.exerciseId,
           name: exercises.name,
+          note: planExercises.note,
           targetSets: planExercises.targetSets,
           targetReps: planExercises.targetReps,
           targetWeight: planExercises.targetWeight,
+          primaryMuscle: exerciseCatalog.primaryMuscle,
+          secondaryMuscles: exerciseCatalog.secondaryMuscles,
         })
         .from(planExercises)
         .innerJoin(exercises, eq(exercises.id, planExercises.exerciseId))
+        .leftJoin(exerciseCatalog, eq(exerciseCatalog.id, exercises.catalogId))
         .where(eq(planExercises.planDayId, w.planDayId))
         .orderBy(asc(planExercises.position))
     : [];
 
-  const list: WorkoutExercise[] = targets.map((t) => ({ ...t, sets: [], last: null }));
+  const list: WorkoutExercise[] = targets.map((t) => ({ ...t, secondaryMuscles: t.secondaryMuscles ?? [], sets: [], last: null }));
   for (const s of sets) {
     let entry = list.find((e) => e.exerciseId === s.exerciseId);
     if (!entry) {
-      entry = { exerciseId: s.exerciseId, name: s.name, targetSets: null, targetReps: null, targetWeight: null, sets: [], last: null };
+      entry = {
+        exerciseId: s.exerciseId,
+        name: s.name,
+        note: null,
+        targetSets: null,
+        targetReps: null,
+        targetWeight: null,
+        primaryMuscle: s.primaryMuscle,
+        secondaryMuscles: s.secondaryMuscles ?? [],
+        sets: [],
+        last: null,
+      };
       list.push(entry);
     }
     entry.sets.push({ exerciseId: s.exerciseId, setNumber: s.setNumber, reps: s.reps, weight: s.weight });

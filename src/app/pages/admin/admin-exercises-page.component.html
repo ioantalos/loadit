@@ -1,0 +1,112 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Admin</p>
+      <h1>Exercises</h1>
+    </div>
+    @if (!draft()) {
+      <button type="button" class="btn primary small" (click)="create()"><app-icon name="plus" [size]="16" /> New exercise</button>
+    }
+  </header>
+
+  <app-admin-tabs />
+
+  @if (draft(); as d) {
+    <section class="card editor" aria-labelledby="editor-title">
+      <h2 id="editor-title">{{ d.id ? 'Edit exercise' : 'New exercise' }}</h2>
+      <div class="editor-body">
+        <div class="fields">
+          <label class="field">
+            <span>Name</span>
+            <input class="input" [value]="d.name" maxlength="60" placeholder="e.g. Incline Dumbbell Press"
+              (input)="patch({ name: $any($event.target).value })" />
+          </label>
+          <label class="field">
+            <span>Other names <small class="muted">(comma separated, helps search)</small></span>
+            <input class="input" [value]="d.aliases" placeholder="e.g. Incline DB press, Incline press"
+              (input)="patch({ aliases: $any($event.target).value })" />
+          </label>
+          <div class="two">
+            <label class="field">
+              <span>Primary muscle</span>
+              <select class="input" [value]="d.primaryMuscle ?? ''" (change)="setPrimary($any($event.target).value)">
+                <option value="" disabled>Choose…</option>
+                @for (m of muscles; track m) {
+                  <option [value]="m" [selected]="m === d.primaryMuscle">{{ muscleLabels[m] }}</option>
+                }
+              </select>
+            </label>
+            <label class="field">
+              <span>Equipment</span>
+              <select class="input" [value]="d.equipment ?? ''" (change)="patch({ equipment: $any($event.target).value })">
+                <option value="" disabled>Choose…</option>
+                @for (eq of equipmentList; track eq) {
+                  <option [value]="eq" [selected]="eq === d.equipment">{{ equipmentLabels[eq] }}</option>
+                }
+              </select>
+            </label>
+          </div>
+          <fieldset>
+            <legend>Secondary muscles <small class="muted">(up to 3 · {{ d.secondaryMuscles.length }}/3)</small></legend>
+            <div class="chips">
+              @for (m of muscles; track m) {
+                @if (m !== d.primaryMuscle) {
+                  @let on = d.secondaryMuscles.includes(m);
+                  <button type="button" class="chip" [class.on]="on" [attr.aria-pressed]="on"
+                    [disabled]="!on && d.secondaryMuscles.length >= 3" (click)="toggleSecondary(m)">{{ muscleLabels[m] }}</button>
+                }
+              }
+            </div>
+          </fieldset>
+        </div>
+        <div class="preview">
+          <app-muscle-map [primary]="d.primaryMuscle" [secondary]="d.secondaryMuscles" />
+          <p class="legend"><span class="dot primary"></span> Primary <span class="dot secondary"></span> Secondary</p>
+        </div>
+      </div>
+
+      @if (error(); as message) {
+        <p class="form-error" role="alert">{{ message }}</p>
+      }
+      <div class="actions">
+        <button type="button" class="btn primary" [disabled]="saving()" (click)="save()">
+          {{ saving() ? 'Saving…' : d.id ? 'Save changes' : 'Add to library' }}
+        </button>
+        <button type="button" class="btn ghost" (click)="draft.set(null)">Cancel</button>
+      </div>
+    </section>
+  }
+
+  <label class="field">
+    <span class="visually-hidden">Search exercises</span>
+    <input class="input" type="search" placeholder="Search by name or muscle" [value]="query()"
+      (input)="query.set($any($event.target).value)" />
+  </label>
+
+  @if (catalog.list.value()) {
+    <p class="muted count">{{ filtered().length }} of {{ catalog.list.value()?.length }} exercises</p>
+    <ul class="list">
+      @for (e of filtered(); track e.id) {
+        <li>
+          <button type="button" class="card row" [class.current]="draft()?.id === e.id" (click)="edit(e)"
+            [attr.aria-label]="'Edit ' + e.name">
+            <app-muscle-map class="thumb" view="auto" [primary]="e.primaryMuscle" [secondary]="e.secondaryMuscles" />
+            <span class="text">
+              <strong>{{ e.name }}</strong>
+              <span class="muted">{{ muscleText(e) }}</span>
+              <span class="muted small">{{ equipmentLabels[e.equipment] }}@if (e.aliases.length) { · also “{{ e.aliases.join('”, “') }}” }</span>
+            </span>
+            <app-icon name="edit" [size]="16" />
+          </button>
+        </li>
+      }
+    </ul>
+  } @else if (catalog.list.isLoading()) {
+    <div class="skeleton" style="height: 88px"></div>
+  } @else if (catalog.list.error()) {
+    <div class="card empty">
+      <h2>Couldn’t load exercises</h2>
+      <button type="button" class="btn secondary" (click)="catalog.list.reload()">Retry</button>
+    </div>
+  }
+</div>

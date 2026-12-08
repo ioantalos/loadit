@@ -4,10 +4,11 @@ import { RouterLink } from '@angular/router';
 import { relativeDay } from '../../core/dates';
 import type { AdminUser } from '../../shared/validation/api.types';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { AdminTabsComponent } from './admin-tabs.component';
 
 @Component({
   selector: 'app-admin-users-page',
-  imports: [RouterLink, IconComponent],
+  imports: [RouterLink, IconComponent, AdminTabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-users-page.component.html',
   styleUrl: './admin-users-page.component.scss',
