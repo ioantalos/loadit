@@ -4,7 +4,7 @@ import type { BatchItem } from 'drizzle-orm/batch';
 import type { Plan, PlanSummary } from '../../../src/app/shared/validation/api.types.js';
 import { planInput, type PlanInput } from '../../../src/app/shared/validation/gym.schema.js';
 import { db, schema } from '../db/index.js';
-import { ensureUserExercises } from '../catalog.js';
+import { ensureUserExercises, isBodyweight } from '../catalog.js';
 import { body, notFound, type AppEnv } from '../http.js';
 
 const { plans, planDays, planExercises, exercises, exerciseCatalog } = schema;
@@ -39,6 +39,7 @@ export async function loadPlan(userId: string, where: { id?: string; active?: tr
           targetWeight: planExercises.targetWeight,
           primaryMuscle: exerciseCatalog.primaryMuscle,
           secondaryMuscles: exerciseCatalog.secondaryMuscles,
+          bodyweight: isBodyweight,
         })
         .from(planExercises)
         .innerJoin(exercises, eq(exercises.id, planExercises.exerciseId))
@@ -74,6 +75,7 @@ export async function loadPlan(userId: string, where: { id?: string; active?: tr
           targetWeight: e.targetWeight,
           primaryMuscle: e.primaryMuscle,
           secondaryMuscles: e.secondaryMuscles ?? [],
+          bodyweight: e.bodyweight,
         })),
     })),
   };

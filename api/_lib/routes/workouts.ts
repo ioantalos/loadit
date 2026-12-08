@@ -4,9 +4,11 @@ import { HTTPException } from 'hono/http-exception';
 import type { Page, WorkoutDetail, WorkoutExercise, WorkoutSummary } from '../../../src/app/shared/validation/api.types.js';
 import { workoutDurationInput, workoutSaveInput, workoutStartInput, type WorkoutSaveInput } from '../../../src/app/shared/validation/gym.schema.js';
 import { db, schema } from '../db/index.js';
+import { isBodyweight } from '../catalog.js';
 import { ownedExerciseIds } from '../exercises.js';
 import { body, notFound, type AppEnv } from '../http.js';
 import { lastPerformance } from '../last-performance.js';
+import { setLoad } from '../volume.js';
 
 const { workouts, workoutSets, planDays, planExercises, plans, exercises, exerciseCatalog } = schema;
 const PAGE = 20;
@@ -35,6 +37,7 @@ async function loadDetail(userId: string, id: string): Promise<WorkoutDetail> {
       weight: workoutSets.weight,
       primaryMuscle: exerciseCatalog.primaryMuscle,
       secondaryMuscles: exerciseCatalog.secondaryMuscles,
+      bodyweight: isBodyweight,
     })
     .from(workoutSets)
     .innerJoin(exercises, eq(exercises.id, workoutSets.exerciseId))
@@ -52,6 +55,7 @@ async function loadDetail(userId: string, id: string): Promise<WorkoutDetail> {
           targetWeight: planExercises.targetWeight,
           primaryMuscle: exerciseCatalog.primaryMuscle,
           secondaryMuscles: exerciseCatalog.secondaryMuscles,
+          bodyweight: isBodyweight,
         })
         .from(planExercises)
         .innerJoin(exercises, eq(exercises.id, planExercises.exerciseId))
@@ -73,6 +77,7 @@ async function loadDetail(userId: string, id: string): Promise<WorkoutDetail> {
         targetWeight: null,
         primaryMuscle: s.primaryMuscle,
         secondaryMuscles: s.secondaryMuscles ?? [],
+        bodyweight: s.bodyweight,
         sets: [],
         last: null,
       };
@@ -93,6 +98,7 @@ async function loadDetail(userId: string, id: string): Promise<WorkoutDetail> {
     completedAt: w.completedAt?.toISOString() ?? null,
     timerStartedAt: w.timerStartedAt?.toISOString() ?? null,
     durationSec: durationOf(w),
+    bodyWeight: w.bodyWeight,
     notes: w.notes,
     exercises: list,
   };
@@ -132,7 +138,7 @@ export const workoutRoutes = new Hono<AppEnv>()
         durationSec: workouts.durationSec,
         exerciseCount: countDistinct(workoutSets.exerciseId),
         setCount: count(workoutSets.id),
-        volume: sum(sql`${workoutSets.reps} * ${workoutSets.weight}`).mapWith(Number),
+        volume: sum(sql`${workoutSets.reps} * ${setLoad('workout_sets', 'workouts')}`).mapWith(Number),
       })
       .from(workouts)
       .leftJoin(workoutSets, eq(workoutSets.workoutId, workouts.id))
@@ -172,9 +178,10 @@ export const workoutRoutes = new Hono<AppEnv>()
         .limit(1);
       if (existing) return c.json(await loadDetail(userId, existing.id));
     }
+    const [me] = await db.select({ bodyWeight: schema.user.bodyWeight }).from(schema.user).where(eq(schema.user.id, userId));
     const [created] = await db
       .insert(workouts)
-      .values({ userId, planDayId: input.planDayId, dayName, date: input.date })
+      .values({ userId, planDayId: input.planDayId, dayName, date: input.date, bodyWeight: me?.bodyWeight ?? null })
       .returning({ id: workouts.id });
     return c.json(await loadDetail(userId, created?.id ?? ''), 201);
   })

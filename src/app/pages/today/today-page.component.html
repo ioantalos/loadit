@@ -72,13 +72,13 @@
                 <div class="ex-head">
                   <strong>{{ e.name }}@if (e.note) {<span class="note"> – {{ e.note }}</span>}</strong>
                   <span class="target">
-                    {{ e.targetSets }} × {{ e.targetReps }}@if (e.targetWeight !== null) { · {{ fmt.number(e.targetWeight) }} kg }
+                    {{ e.targetSets }} × {{ e.targetReps }}@if (e.targetWeight !== null) { · {{ fmt.load(e.targetWeight, e.bodyweight) }} } @else if (e.bodyweight) { · BW }
                   </span>
                 </div>
                 @if (e.last; as last) {
                   <p class="last">
                     <span class="eyebrow">Last · {{ fmt.relative(last.date) }}</span>
-                    <span class="sets">{{ lastSummary(last) }}</span>
+                    <span class="sets">{{ lastSummary(e) }}</span>
                   </p>
                 } @else {
                   <p class="last"><span class="eyebrow">First time</span></p>

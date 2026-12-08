@@ -53,18 +53,29 @@
           }
         </div>
 
-        <app-segmented [options]="metrics" [(value)]="metric" label="Metric" />
+        <app-segmented [options]="metrics()" [(value)]="metric" label="Metric" />
 
         @if (detail.value(); as d) {
           <div class="ex-stats">
-            <div>
-              <span class="eyebrow">Best set</span>
-              <strong>{{ d.best ? kg(d.best.weight) : '—' }}</strong>
-            </div>
-            <div>
-              <span class="eyebrow">Best est. 1RM</span>
-              <strong>{{ d.best ? kg(d.best.e1rm) : '—' }}</strong>
-            </div>
+            @if (bodyweight()) {
+              <div>
+                <span class="eyebrow">Most reps</span>
+                <strong>{{ mostReps() ?? '—' }}</strong>
+              </div>
+              <div>
+                <span class="eyebrow">Most added</span>
+                <strong>{{ d.best ? added(d.best.weight) : '—' }}</strong>
+              </div>
+            } @else {
+              <div>
+                <span class="eyebrow">Best set</span>
+                <strong>{{ d.best ? kg(d.best.weight) : '—' }}</strong>
+              </div>
+              <div>
+                <span class="eyebrow">Best est. 1RM</span>
+                <strong>{{ d.best ? kg(d.best.e1rm) : '—' }}</strong>
+              </div>
+            }
             <div>
               <span class="eyebrow">Sessions</span>
               <strong>{{ d.points.length }}</strong>
@@ -72,11 +83,10 @@
           </div>
           @if (exerciseChange(); as c) {
             <p class="change muted">
-              From {{ metric() === 'volume' ? kgCompact(c.first) : kg(c.first) }} to
-              <strong>{{ metric() === 'volume' ? kgCompact(c.last) : kg(c.last) }}</strong>
+              From {{ metricFormat()(c.first) }} to <strong>{{ metricFormat()(c.last) }}</strong>
             </p>
           }
-          <app-line-chart [points]="exercisePoints()" [height]="200" [format]="metric() === 'volume' ? kgCompact : kg"
+          <app-line-chart [points]="exercisePoints()" [height]="200" [format]="metricFormat()"
             [ariaLabel]="d.exercise.name + ' progress'" />
         } @else {
           <div class="skeleton" style="height: 260px"></div>

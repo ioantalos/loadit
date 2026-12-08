@@ -170,6 +170,10 @@ export class PlanEditorPageComponent {
       : null;
   }
 
+  protected isBodyweight(catalogId: string | null): boolean {
+    return !!catalogId && this.catalog.byId().get(catalogId)?.equipment === 'bodyweight';
+  }
+
   protected setExercise(di: number, ei: number, field: 'note' | 'sets' | 'reps' | 'weight', raw: string): void {
     const value =
       field === 'note' ? raw : raw.trim() === '' ? null : Number.isFinite(Number(raw.replace(',', '.'))) ? Number(raw.replace(',', '.')) : null;

@@ -13,6 +13,8 @@ export const slugify = (name: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 
+export const isBodyweight = sql<boolean>`coalesce(${exerciseCatalog.equipment} = 'bodyweight', false)`;
+
 const columns = {
   id: exerciseCatalog.id,
   name: exerciseCatalog.name,

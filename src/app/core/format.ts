@@ -7,6 +7,14 @@ export const formatNumber = (n: number) => plain.format(n);
 export const formatCompact = (n: number) => (Math.abs(n) >= 10_000 ? compact.format(n) : plain.format(n));
 export const formatWeight = (kg: number) => `${plain.format(kg)} kg`;
 
+/** "60 kg", or for bodyweight exercises "BW" / "BW + 10 kg". */
+export const formatLoad = (kg: number, bodyweight: boolean) =>
+  bodyweight ? (kg > 0 ? `BW + ${plain.format(kg)} kg` : 'BW') : formatWeight(kg);
+
+/** Compact set: "8 × 60", "8 × BW", "8 × BW+10". */
+export const formatSet = (reps: number, kg: number, bodyweight: boolean) =>
+  `${reps} × ${bodyweight ? (kg > 0 ? `BW+${plain.format(kg)}` : 'BW') : plain.format(kg)}`;
+
 export function percentChange(value: number, previous: number): number | null {
   if (previous === 0) return value === 0 ? 0 : null;
   return Math.round(((value - previous) / previous) * 100);

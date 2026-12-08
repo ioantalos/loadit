@@ -91,9 +91,15 @@
                   <input class="input" type="number" inputmode="numeric" min="1" max="100" [value]="e.reps ?? ''"
                     (change)="setExercise(di, ei, 'reps', $any($event.target).value)" />
                 </label>
+                @let bw = isBodyweight(e.catalogId);
                 <label>
-                  <span>kg <small>(opt.)</small></span>
+                  @if (bw) {
+                    <span><span title="Added weight in kg, on top of bodyweight">+kg</span> <small>(opt.)</small></span>
+                  } @else {
+                    <span>kg <small>(opt.)</small></span>
+                  }
                   <input class="input" type="number" inputmode="decimal" min="0" step="0.5" [value]="e.weight ?? ''"
+                    [placeholder]="bw ? 'BW' : ''"
                     (change)="setExercise(di, ei, 'weight', $any($event.target).value)" />
                 </label>
                 <div class="row-actions">

@@ -15,7 +15,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { PreferencesService } from '../../core/preferences.service';
 import { formatLong, relativeDay } from '../../core/dates';
-import { formatClock, formatCompact, formatDuration, formatMuscles, formatNumber } from '../../core/format';
+import { formatClock, formatCompact, formatDuration, formatLoad, formatMuscles, formatNumber, formatSet } from '../../core/format';
 import { errorMessage } from '../../core/http';
 import type { WorkoutDetail, WorkoutExercise } from '../../shared/validation/api.types';
 import type { WorkoutSaveInput } from '../../shared/validation/gym.schema';
@@ -35,7 +35,10 @@ interface ExerciseState {
   muscles: string;
   primaryMuscle: WorkoutExercise['primaryMuscle'];
   secondaryMuscles: WorkoutExercise['secondaryMuscles'];
+  bodyweight: boolean;
   target: string | null;
+  /** Every target rep was hit last time: time to add load. */
+  progress: string | null;
   last: WorkoutExercise['last'];
   sets: SetRow[];
 }
@@ -47,6 +50,14 @@ interface RestState {
 
 const MAX_SETS = 20;
 const restKey = (id: string) => `loadit:rest:${id}`;
+
+function progression(e: WorkoutExercise): string | null {
+  const { targetSets, targetReps, last } = e;
+  if (!targetSets || !targetReps || !last || last.sets.length < targetSets) return null;
+  if (!last.sets.slice(0, targetSets).every((s) => s.reps >= targetReps)) return null;
+  const top = Math.max(...last.sets.map((s) => s.weight));
+  return `You hit ${targetSets} × ${targetReps} at ${formatLoad(top, e.bodyweight)} last time. Add weight.`;
+}
 
 function initialSets(e: WorkoutExercise): SetRow[] {
   const rows: SetRow[] = e.sets.map((s) => ({ reps: s.reps, weight: s.weight, done: true }));
@@ -89,6 +100,7 @@ export class WorkoutPageComponent {
 
   protected readonly fmt = {
     number: formatNumber,
+    load: formatLoad,
     compact: formatCompact,
     relative: relativeDay,
     long: formatLong,
@@ -112,14 +124,19 @@ export class WorkoutPageComponent {
   protected readonly editable = computed(() => !this.done() || this.editing());
 
   protected readonly progress = computed(() => {
-    const all = this.exercises().flatMap((e) => e.sets);
-    const done = all.filter((s) => s.done);
-    return {
-      done: done.length,
-      total: all.length,
-      volume: done.reduce((v, s) => v + (s.reps ?? 0) * (s.weight ?? 0), 0),
-    };
+    const body = this.workout.value()?.bodyWeight ?? 0;
+    const list = this.exercises();
+    const all = list.flatMap((e) => e.sets);
+    const volume = list.reduce(
+      (v, e) => e.sets.reduce((sum, s) => (s.done ? sum + (s.reps ?? 0) * ((s.weight ?? 0) + (e.bodyweight ? body : 0)) : sum), v),
+      0,
+    );
+    return { done: all.filter((s) => s.done).length, total: all.length, volume };
   });
+
+  protected readonly needsBodyWeight = computed(
+    () => this.workout.value()?.bodyWeight === null && this.exercises().some((e) => e.bodyweight),
+  );
 
   protected readonly duration = computed(() => (this.done() ? (this.workout.value()?.durationSec ?? null) : null));
   protected readonly editingTime = signal(false);
@@ -143,10 +160,12 @@ export class WorkoutPageComponent {
             muscles: formatMuscles(e.primaryMuscle, e.secondaryMuscles),
             primaryMuscle: e.primaryMuscle,
             secondaryMuscles: e.secondaryMuscles,
+            bodyweight: e.bodyweight,
             target:
               e.targetSets !== null
-                ? `${e.targetSets} × ${e.targetReps}${e.targetWeight !== null ? ` · ${formatNumber(e.targetWeight)} kg` : ''}`
+                ? `${e.targetSets} × ${e.targetReps}${e.targetWeight !== null ? ` · ${formatLoad(e.targetWeight, e.bodyweight)}` : e.bodyweight ? ' · BW' : ''}`
                 : null,
+            progress: progression(e),
             last: e.last,
             sets: initialSets(e),
           })),
@@ -235,7 +254,7 @@ export class WorkoutPageComponent {
 
   protected lastSet(e: ExerciseState, index: number): string | null {
     const s = e.last?.sets[index];
-    return s ? `${s.reps} × ${formatNumber(s.weight)}` : null;
+    return s ? formatSet(s.reps, s.weight, e.bodyweight) : null;
   }
 
   protected setValue(ei: number, si: number, field: 'reps' | 'weight', raw: string): void {

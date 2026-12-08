@@ -4,10 +4,10 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { formatLong, relativeDay, todayIso } from '../../core/dates';
-import { formatCompact, formatNumber } from '../../core/format';
+import { formatCompact, formatLoad, formatNumber, formatSet } from '../../core/format';
 import { errorMessage } from '../../core/http';
 import { DotHeatmapComponent } from '../../shared/charts/dot-heatmap.component';
-import type { LastPerformance, StatsSummary, Today } from '../../shared/validation/api.types';
+import type { StatsSummary, Today, TodayExercise } from '../../shared/validation/api.types';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { StatTileComponent } from '../../shared/ui/stat-tile.component';
 
@@ -46,10 +46,10 @@ export class TodayPageComponent {
     return name ? `${part}, ${name}` : part;
   });
 
-  protected readonly fmt = { compact: formatCompact, number: formatNumber, relative: relativeDay };
+  protected readonly fmt = { compact: formatCompact, number: formatNumber, load: formatLoad, relative: relativeDay };
 
-  protected lastSummary(last: LastPerformance): string {
-    return last.sets.map((s) => `${s.reps}×${formatNumber(s.weight)}`).join(' · ');
+  protected lastSummary(e: TodayExercise): string {
+    return e.last?.sets.map((s) => formatSet(s.reps, s.weight, e.bodyweight)).join(' · ') ?? '';
   }
 
   protected async start(): Promise<void> {

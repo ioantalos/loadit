@@ -168,6 +168,10 @@
       background: transparent;
       border-color: transparent;
       font-weight: 600;
+
+      &::placeholder {
+        color: var(--text);
+      }
     }
   }
 }
@@ -276,6 +280,10 @@
 
 .hint {
   text-align: center;
+}
+
+.hint,
+.level-up {
   font-size: 0.8125rem;
 }
 

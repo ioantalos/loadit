@@ -2,8 +2,10 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type { Exercise, ExerciseStats, StatsSummary } from '../../../src/app/shared/validation/api.types.js';
 import { addDays, startOfWeek } from '../dates.js';
+import { isBodyweight } from '../catalog.js';
 import { db, schema } from '../db/index.js';
 import { notFound, queryDate, type AppEnv } from '../http.js';
+import { setLoad } from '../volume.js';
 
 const HEATMAP_DAYS = 84;
 const WEEKS = 12;
@@ -19,6 +21,8 @@ interface PointRow extends Record<string, unknown> {
   date: string;
   top_weight: number;
   top_reps: number;
+  max_reps: number;
+  total_reps: number;
   e1rm: number;
   volume: number;
 }
@@ -32,7 +36,7 @@ export const statsRoutes = new Hono<AppEnv>()
       select w.date::text as date,
              count(distinct w.id)::int as workouts,
              count(s.id)::int as sets,
-             coalesce(sum(s.reps * s.weight), 0)::float8 as volume
+             coalesce(sum(s.reps * ${setLoad()}), 0)::float8 as volume
       from workouts w
       left join workout_sets s on s.workout_id = w.id
       where w.user_id = ${userId} and w.status = 'done' and w.date between ${from} and ${today}
@@ -84,8 +88,9 @@ export const statsRoutes = new Hono<AppEnv>()
   })
   .get('/exercises', async (c) => {
     const rows = await db
-      .select({ id: schema.exercises.id, name: schema.exercises.name })
+      .select({ id: schema.exercises.id, name: schema.exercises.name, bodyweight: isBodyweight })
       .from(schema.exercises)
+      .leftJoin(schema.exerciseCatalog, eq(schema.exerciseCatalog.id, schema.exercises.catalogId))
       .where(
         and(
           eq(schema.exercises.userId, c.get('userId')),
@@ -99,16 +104,19 @@ export const statsRoutes = new Hono<AppEnv>()
   .get('/exercises/:id', async (c) => {
     const userId = c.get('userId');
     const [exercise] = await db
-      .select({ id: schema.exercises.id, name: schema.exercises.name })
+      .select({ id: schema.exercises.id, name: schema.exercises.name, bodyweight: isBodyweight })
       .from(schema.exercises)
+      .leftJoin(schema.exerciseCatalog, eq(schema.exerciseCatalog.id, schema.exercises.catalogId))
       .where(and(eq(schema.exercises.id, c.req.param('id')), eq(schema.exercises.userId, userId)));
     if (!exercise) notFound('Exercise not found.');
     const { rows } = await db.execute<PointRow>(sql`
       select w.date::text as date,
              max(s.weight)::float8 as top_weight,
              (array_agg(s.reps order by s.weight desc, s.reps desc))[1]::int as top_reps,
+             max(s.reps)::int as max_reps,
+             sum(s.reps)::int as total_reps,
              max(s.weight * (1 + s.reps / 30.0))::float8 as e1rm,
-             sum(s.reps * s.weight)::float8 as volume
+             sum(s.reps * ${setLoad()})::float8 as volume
       from workout_sets s
       join workouts w on w.id = s.workout_id
       where s.exercise_id = ${exercise.id} and w.user_id = ${userId} and w.status = 'done' and s.reps > 0
@@ -119,6 +127,8 @@ export const statsRoutes = new Hono<AppEnv>()
       date: r.date,
       topWeight: Number(r.top_weight),
       topReps: r.top_reps,
+      maxReps: r.max_reps,
+      totalReps: r.total_reps,
       e1rm: Math.round(Number(r.e1rm) * 10) / 10,
       volume: Number(r.volume),
     }));

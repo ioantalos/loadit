@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import type { CatalogExercise, Plan, WorkoutDetail } from '../shared/validation/api.types';
-import type { CatalogExerciseInput, PlanInput, WorkoutSaveInput, WorkoutStartInput } from '../shared/validation/gym.schema';
+import type { CatalogExercise, Plan, Profile, WorkoutDetail } from '../shared/validation/api.types';
+import type { CatalogExerciseInput, PlanInput, ProfileInput, WorkoutSaveInput, WorkoutStartInput } from '../shared/validation/gym.schema';
 
 /** Plan endpoints for the signed-in user, or for another user when an admin passes `userId`. */
 export const plansUrl = (userId?: string) => (userId ? `/api/admin/users/${userId}/plans` : '/api/plans');
@@ -25,6 +25,10 @@ export class ApiService {
 
   deletePlan(id: string, userId?: string) {
     return firstValueFrom(this.http.delete(`${plansUrl(userId)}/${id}`));
+  }
+
+  updateProfile(input: ProfileInput) {
+    return firstValueFrom(this.http.put<Profile>('/api/profile', input));
   }
 
   createCatalogExercise(input: CatalogExerciseInput) {

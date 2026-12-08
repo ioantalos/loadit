@@ -1,15 +1,15 @@
 import { httpResource } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { formatMonthDay, todayIso } from '../../core/dates';
-import { formatCompact, formatNumber } from '../../core/format';
+import { formatCompact, formatLoad, formatNumber } from '../../core/format';
 import { BarChartComponent } from '../../shared/charts/bar-chart.component';
 import { LineChartComponent } from '../../shared/charts/line-chart.component';
 import type { Exercise, ExerciseStats, StatsSummary } from '../../shared/validation/api.types';
 import { SegmentedComponent, type SegmentOption } from '../../shared/ui/segmented.component';
 import { StatTileComponent } from '../../shared/ui/stat-tile.component';
 
-type Metric = 'topWeight' | 'e1rm' | 'volume';
+type Metric = 'topWeight' | 'e1rm' | 'volume' | 'maxReps' | 'totalReps';
 
 @Component({
   selector: 'app-progress-page',
@@ -29,16 +29,41 @@ export class ProgressPageComponent {
     return id ? `/api/stats/exercises/${id}` : undefined;
   });
 
-  protected readonly metric = signal<Metric>('topWeight');
-  protected readonly metrics: SegmentOption<Metric>[] = [
-    { value: 'topWeight', label: 'Top set' },
-    { value: 'e1rm', label: 'Est. 1RM' },
-    { value: 'volume', label: 'Volume' },
-  ];
+  protected readonly bodyweight = computed(() => this.detail.value()?.exercise.bodyweight ?? false);
+  protected readonly metrics = computed<SegmentOption<Metric>[]>(() =>
+    this.bodyweight()
+      ? [
+          { value: 'maxReps', label: 'Best reps' },
+          { value: 'totalReps', label: 'Total reps' },
+          { value: 'topWeight', label: 'Added kg' },
+        ]
+      : [
+          { value: 'topWeight', label: 'Top set' },
+          { value: 'e1rm', label: 'Est. 1RM' },
+          { value: 'volume', label: 'Volume' },
+        ],
+  );
+  protected readonly metric = linkedSignal<SegmentOption<Metric>[], Metric>({
+    source: this.metrics,
+    computation: (options, previous) =>
+      previous && options.some((o) => o.value === previous.value) ? previous.value : options[0]!.value,
+  });
+  protected readonly isReps = computed(() => this.metric() === 'maxReps' || this.metric() === 'totalReps');
+  protected readonly mostReps = computed(() => {
+    const points = this.detail.value()?.points ?? [];
+    return points.length ? Math.max(...points.map((p) => p.maxReps)) : null;
+  });
 
   protected readonly fmt = { compact: formatCompact, number: formatNumber };
   protected readonly kg = (v: number) => `${formatNumber(Math.round(v * 10) / 10)} kg`;
   protected readonly kgCompact = (v: number) => `${formatCompact(v)} kg`;
+  protected readonly added = (v: number) => formatLoad(Math.round(v * 10) / 10, true);
+  protected readonly reps = (v: number) => `${formatNumber(v)} reps`;
+  protected readonly metricFormat = computed(() => {
+    if (this.isReps()) return this.reps;
+    if (this.metric() === 'volume') return this.kgCompact;
+    return this.bodyweight() ? this.added : this.kg;
+  });
 
   protected readonly weeklyPoints = computed(
     () =>

@@ -3,6 +3,7 @@ import type { Equipment, Muscle } from './gym.schema.js';
 export interface Exercise {
   id: string;
   name: string;
+  bodyweight: boolean;
 }
 
 export interface CatalogExercise {
@@ -17,6 +18,8 @@ export interface CatalogExercise {
 export interface ExerciseMuscles {
   primaryMuscle: Muscle | null;
   secondaryMuscles: Muscle[];
+  /** Bodyweight exercise: `weight` is the load added on top of the body. */
+  bodyweight: boolean;
 }
 
 export interface PlanExercise extends ExerciseMuscles {
@@ -128,6 +131,7 @@ export interface WorkoutDetail {
   completedAt: string | null;
   timerStartedAt: string | null;
   durationSec: number | null;
+  bodyWeight: number | null;
   notes: string | null;
   exercises: WorkoutExercise[];
 }
@@ -154,6 +158,8 @@ export interface ExercisePoint {
   date: string;
   topWeight: number;
   topReps: number;
+  maxReps: number;
+  totalReps: number;
   e1rm: number;
   volume: number;
 }
@@ -162,6 +168,10 @@ export interface ExerciseStats {
   exercise: Exercise;
   points: ExercisePoint[];
   best: { weight: number; e1rm: number } | null;
+}
+
+export interface Profile {
+  bodyWeight: number | null;
 }
 
 export type UserRole = 'user' | 'admin';

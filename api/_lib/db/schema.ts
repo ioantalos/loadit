@@ -32,6 +32,7 @@ export const user = pgTable('user', {
   emailVerified: boolean().notNull().default(false),
   image: text(),
   role: text({ enum: ['user', 'admin'] }).notNull().default('user'),
+  bodyWeight: doublePrecision(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -197,6 +198,8 @@ export const workouts = pgTable(
     completedAt: timestamp({ withTimezone: true }),
     timerStartedAt: timestamp({ withTimezone: true }),
     durationSec: integer(),
+    /** The user's body weight when the workout was logged; counts toward bodyweight sets' volume. */
+    bodyWeight: doublePrecision(),
     notes: text(),
   },
   (t) => [index().on(t.userId, t.date)],
