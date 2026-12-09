@@ -1,5 +1,6 @@
 import { and, asc, count, countDistinct, desc, eq, sql, sum } from 'drizzle-orm';
 import { Hono } from 'hono';
+import type { BatchItem } from 'drizzle-orm/batch';
 import { HTTPException } from 'hono/http-exception';
 import type { Page, WorkoutDetail, WorkoutExercise, WorkoutSummary } from '../../../src/app/shared/validation/api.types.js';
 import { missedWorkoutInput, workoutDurationInput, workoutSaveInput, workoutStartInput, type MissedWorkoutInput, type WorkoutSaveInput } from '../../../src/app/shared/validation/gym.schema.js';
@@ -8,16 +9,23 @@ import { isBodyweight } from '../catalog.js';
 import { ownedExerciseIds } from '../exercises.js';
 import { body, notFound, type AppEnv } from '../http.js';
 import { lastPerformance } from '../last-performance.js';
+import { addDays } from '../dates.js';
+import { loadMoves, shiftFrom } from '../schedule.js';
+import { loadPlan } from './plans.js';
 import { setLoad } from '../volume.js';
 
-const { workouts, workoutSets, planDays, planExercises, plans, exercises, exerciseCatalog } = schema;
+const { workouts, workoutSets, planDays, planExercises, plans, exercises, exerciseCatalog, scheduleMoves } = schema;
+
+type Batch = [BatchItem<'pg'>, ...BatchItem<'pg'>[]];
 const PAGE = 20;
 
-type WorkoutTimes = Pick<typeof workouts.$inferSelect, 'durationSec' | 'startedAt' | 'completedAt' | 'timerStartedAt'>;
+type WorkoutTimes = Pick<typeof workouts.$inferSelect, 'date' | 'durationSec' | 'startedAt' | 'completedAt' | 'timerStartedAt'>;
 
 function durationOf(w: WorkoutTimes): number | null {
   if (w.durationSec !== null) return w.durationSec;
   if (!w.completedAt || w.timerStartedAt) return null;
+  // Logged after the day it happened: start-to-finish is only the time spent typing it in.
+  if (w.date < w.startedAt.toISOString().slice(0, 10)) return null;
   return Math.round((w.completedAt.getTime() - w.startedAt.getTime()) / 1000);
 }
 
@@ -218,17 +226,29 @@ export const workoutRoutes = new Hono<AppEnv>()
     const userId = c.get('userId');
     const input = await body(c, missedWorkoutInput);
     const day = await ownedPlanDay(userId, input.planDayId);
+    const plan = await loadPlan(userId, { active: true });
+    if (!plan?.days.some((d) => d.id === input.planDayId)) notFound('Plan day not found.');
+    // Today's own training (and any it bumps into) moves a day later to make room.
+    const moves = await loadMoves(userId, input.date, addDays(input.date, 8));
+    const shifted = shiftFrom(plan, moves, input.date);
+    const batch: Batch = [
+      db.insert(scheduleMoves).values([
+        { userId, planDayId: input.planDayId, fromDate: input.missedDate, toDate: input.date },
+        ...shifted.map((m) => ({ ...m, userId })),
+      ]),
+    ];
     const open = await openMissed(userId, input);
+    const id = open?.id ?? crypto.randomUUID();
     if (open) {
-      await db.update(workouts).set({ date: input.date }).where(eq(workouts.id, open.id));
-      return c.json(await loadDetail(userId, open.id));
+      batch.push(db.update(workouts).set({ date: input.date }).where(eq(workouts.id, id)));
+    } else {
+      const [me] = await db.select({ bodyWeight: schema.user.bodyWeight }).from(schema.user).where(eq(schema.user.id, userId));
+      batch.push(
+        db.insert(workouts).values({ id, userId, planDayId: input.planDayId, dayName: day.name, date: input.date, bodyWeight: me?.bodyWeight ?? null }),
+      );
     }
-    const [me] = await db.select({ bodyWeight: schema.user.bodyWeight }).from(schema.user).where(eq(schema.user.id, userId));
-    const [created] = await db
-      .insert(workouts)
-      .values({ userId, planDayId: input.planDayId, dayName: day.name, date: input.date, bodyWeight: me?.bodyWeight ?? null })
-      .returning({ id: workouts.id });
-    return c.json(await loadDetail(userId, created?.id ?? ''), 201);
+    await db.batch(batch);
+    return c.json(await loadDetail(userId, id), open ? 200 : 201);
   })
   .post('/missed/skip', async (c) => {
     const userId = c.get('userId');

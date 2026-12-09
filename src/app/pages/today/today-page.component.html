@@ -26,12 +26,18 @@
         </h2>
         <p class="muted">
           {{ m.exerciseCount }} {{ m.exerciseCount === 1 ? 'exercise' : 'exercises' }}.
-          {{ m.workout ? 'Finish it today, or skip it and move on.' : 'Move it to today, or skip it and move on.' }}
+          {{ m.workout ? 'Finish it today, log what you did, or skip it.' : 'Do it today, log it if you trained but didn’t record it, or skip it.' }}
         </p>
+        @if (shiftText(); as text) {
+          <p class="shift">If you do it today: {{ text }} If you already did it or skip it, your week stays as planned.</p>
+        }
         <div class="missed-actions">
           <button type="button" class="btn primary" [disabled]="missedBusy() !== null" (click)="moveMissed()">
             <app-icon name="play" [size]="14" />
             {{ missedBusy() === 'move' ? 'Moving…' : m.workout ? 'Finish it today' : 'Do it today' }}
+          </button>
+          <button type="button" class="btn secondary" [disabled]="missedBusy() !== null" (click)="logMissed()">
+            <app-icon name="edit" [size]="14" /> {{ missedBusy() === 'log' ? 'Opening…' : 'I did it, log it' }}
           </button>
           <button type="button" class="btn ghost" [disabled]="missedBusy() !== null" (click)="skipMissed()">
             {{ missedBusy() === 'skip' ? 'Skipping…' : 'Skip it' }}
@@ -39,9 +45,6 @@
         </div>
         @if (t.kind === 'rest' && error(); as message) {
           <p class="form-error" role="alert">{{ message }}</p>
-        }
-        @if (t.kind === 'training') {
-          <p class="muted small">Today’s {{ t.day.name }} stays on the plan as well.</p>
         }
       </section>
     }

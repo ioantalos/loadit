@@ -192,7 +192,9 @@
       <p class="form-error" role="alert">{{ message }}</p>
     }
 
-    @if (!done()) {
+    @if (!done() && backfill()) {
+      <p class="muted hint">Logging a past workout: enter what you did, then finish. You can set its time afterwards.</p>
+    } @else if (!done()) {
       <section class="timers" [class.pinned]="prefs.timerPinned()" aria-label="Timers">
         <button type="button" class="pin" [attr.aria-pressed]="prefs.timerPinned()" aria-label="Pin timer bar in place"
           [title]="prefs.timerPinned() ? 'Unpin: float at the bottom of the screen' : 'Pin in place'"

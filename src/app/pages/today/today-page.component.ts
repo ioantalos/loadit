@@ -28,7 +28,7 @@ export class TodayPageComponent {
   protected readonly today = httpResource<Today>(() => `/api/today?date=${this.date}`);
   protected readonly stats = httpResource<StatsSummary>(() => `/api/stats/summary?date=${this.date}`);
   protected readonly starting = signal(false);
-  protected readonly missedBusy = signal<'move' | 'skip' | null>(null);
+  protected readonly missedBusy = signal<'move' | 'skip' | 'log' | null>(null);
   protected readonly error = signal<string | null>(null);
 
   protected readonly missed = computed(() => {
@@ -40,6 +40,18 @@ export class TodayPageComponent {
     const m = this.missed();
     if (!m) return '';
     return relativeDay(m.date, this.date) === 'Yesterday' ? 'yesterday' : `on ${formatWeekday(m.date)}`;
+  });
+
+  /** "Legs moves to tomorrow, Pull to Thursday." */
+  protected readonly shiftText = computed(() => {
+    const shift = this.missed()?.shift ?? [];
+    if (!shift.length) return '';
+    const when = (iso: string) => {
+      const label = relativeDay(iso, this.date);
+      return label === 'Tomorrow' ? 'tomorrow' : formatWeekday(iso);
+    };
+    const parts = shift.map((s, i) => (i === 0 ? `${s.dayName} moves to ${when(s.date)}` : `${s.dayName} to ${when(s.date)}`));
+    return `${parts.join(', ')}.`;
   });
 
   protected readonly training = computed(() => {
@@ -77,6 +89,20 @@ export class TodayPageComponent {
     try {
       const workout = await this.api.moveMissedWorkout({ planDayId: m.planDayId, missedDate: m.date, date: this.date });
       await this.router.navigate(['/workout', workout.id]);
+    } catch (err) {
+      this.error.set(errorMessage(err));
+      this.missedBusy.set(null);
+    }
+  }
+
+  protected async logMissed(): Promise<void> {
+    const m = this.missed();
+    if (!m) return;
+    this.missedBusy.set('log');
+    this.error.set(null);
+    try {
+      const id = m.workout?.id ?? (await this.api.startWorkout({ planDayId: m.planDayId, date: m.date })).id;
+      await this.router.navigate(['/workout', id]);
     } catch (err) {
       this.error.set(errorMessage(err));
       this.missedBusy.set(null);

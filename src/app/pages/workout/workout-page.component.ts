@@ -14,7 +14,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { PreferencesService } from '../../core/preferences.service';
-import { formatLong, relativeDay } from '../../core/dates';
+import { formatLong, relativeDay, todayIso } from '../../core/dates';
 import { formatClock, formatCompact, formatDuration, formatLoad, formatMuscles, formatNumber, formatSet } from '../../core/format';
 import { errorMessage } from '../../core/http';
 import type { WorkoutDetail, WorkoutExercise } from '../../shared/validation/api.types';
@@ -122,6 +122,11 @@ export class WorkoutPageComponent {
   });
 
   protected readonly done = computed(() => this.workout.value()?.status === 'done');
+  /** Dated before today: being logged after the fact, so no timers. */
+  protected readonly backfill = computed(() => {
+    const w = this.workout.value();
+    return !!w && w.date < todayIso();
+  });
   protected readonly editable = computed(() => !this.done() || this.editing());
 
   protected readonly progress = computed(() => {
@@ -267,7 +272,7 @@ export class WorkoutPageComponent {
   protected toggle(ei: number, si: number): void {
     const set = this.exercises()[ei]?.sets[si];
     if (!set) return;
-    if (!set.done) {
+    if (!set.done && !this.backfill()) {
       void this.startTimer();
       if (this.prefs.autoRest()) this.startRest();
     }

@@ -224,6 +224,24 @@ export const workoutSets = pgTable(
   (t) => [index().on(t.workoutId), index().on(t.exerciseId)],
 );
 
+// One-off reschedules: a plan day trained on another date than its weekday.
+export const scheduleMoves = pgTable(
+  'schedule_moves',
+  {
+    id: id(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    planDayId: text()
+      .notNull()
+      .references(() => planDays.id, { onDelete: 'cascade' }),
+    fromDate: date({ mode: 'string' }).notNull(),
+    toDate: date({ mode: 'string' }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.userId, t.toDate), index().on(t.userId, t.fromDate)],
+);
+
 export const plansRelations = relations(plans, ({ many }) => ({ days: many(planDays) }));
 export const planDaysRelations = relations(planDays, ({ one, many }) => ({
   plan: one(plans, { fields: [planDays.planId], references: [plans.id] }),

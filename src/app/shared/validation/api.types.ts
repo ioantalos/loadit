@@ -95,6 +95,8 @@ export interface MissedTraining {
   exerciseCount: number;
   /** A workout for it that was started but not finished. */
   workout: WorkoutRef | null;
+  /** When today has its own training: where it (and any training after it) moves if the missed one is done today. */
+  shift: { dayName: string; date: string }[];
 }
 
 export type Today =

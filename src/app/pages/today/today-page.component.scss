@@ -42,8 +42,12 @@
     letter-spacing: -0.02em;
   }
 
-  .small {
-    font-size: 0.8125rem;
+  .shift {
+    padding: $space-3;
+    border-radius: $radius-sm;
+    background: var(--surface-2);
+    font-size: 0.875rem;
+    color: var(--text-2);
   }
 }
 
