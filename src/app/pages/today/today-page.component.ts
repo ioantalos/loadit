@@ -36,8 +36,13 @@ export class TodayPageComponent {
   });
 
   protected readonly totalSets = computed(
-    () => this.training()?.exercises.reduce((n, e) => n + e.targetSets, 0) ?? 0,
+    () => this.training()?.exercises.reduce((n, e) => (e.optional ? n : n + e.targetSets), 0) ?? 0,
   );
+  protected readonly counts = computed(() => {
+    const list = this.training()?.exercises ?? [];
+    const optional = list.filter((e) => e.optional).length;
+    return { required: list.length - optional, optional };
+  });
 
   protected readonly greeting = computed(() => {
     const h = new Date().getHours();

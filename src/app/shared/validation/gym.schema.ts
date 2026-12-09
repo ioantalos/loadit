@@ -70,6 +70,7 @@ export const planExerciseInput = z.object({
   targetSets: z.int().check(z.minimum(1, 'At least 1 set.'), z.maximum(10, 'At most 10 sets.')),
   targetReps: z.int().check(z.minimum(1, 'At least 1 rep.'), z.maximum(100, 'At most 100 reps.')),
   targetWeight: z.nullable(z.number().check(z.gte(0, 'Weight cannot be negative.'), z.lte(1000, 'Weight is too high.'))),
+  optional: z.optional(z.boolean()),
 });
 
 export const planDayInput = z.object({

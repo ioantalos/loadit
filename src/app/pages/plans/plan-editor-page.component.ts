@@ -21,6 +21,7 @@ interface ExerciseDraft {
   sets: number | null;
   reps: number | null;
   weight: number | null;
+  optional: boolean;
 }
 
 interface DayDraft {
@@ -43,7 +44,7 @@ const SPREAD: Record<number, number[]> = {
   7: [1, 2, 3, 4, 5, 6, 0],
 };
 const order = (weekday: number) => (weekday + 6) % 7;
-const blankExercise = (): ExerciseDraft => ({ catalogId: null, name: '', note: '', sets: 3, reps: 10, weight: null });
+const blankExercise = (): ExerciseDraft => ({ catalogId: null, name: '', note: '', sets: 3, reps: 10, weight: null, optional: false });
 const dayLabel = (i: number) => `Day ${String.fromCharCode(65 + i)}`;
 
 @Component({
@@ -105,6 +106,7 @@ export class PlanEditorPageComponent {
               sets: e.targetSets,
               reps: e.targetReps,
               weight: e.targetWeight,
+              optional: e.optional,
             })),
           })),
         );
@@ -183,6 +185,13 @@ export class PlanEditorPageComponent {
     }));
   }
 
+  protected toggleOptional(di: number, ei: number): void {
+    this.patchDay(di, (d) => ({
+      ...d,
+      exercises: d.exercises.map((e, i) => (i === ei ? { ...e, optional: !e.optional } : e)),
+    }));
+  }
+
   protected addExercise(di: number): void {
     this.patchDay(di, (d) => ({ ...d, exercises: [...d.exercises, blankExercise()] }));
   }
@@ -220,6 +229,7 @@ export class PlanEditorPageComponent {
             targetSets: Math.round(e.sets ?? 0),
             targetReps: Math.round(e.reps ?? 0),
             targetWeight: e.weight,
+            optional: e.optional,
           })),
       })),
     };

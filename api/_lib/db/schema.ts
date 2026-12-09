@@ -176,6 +176,8 @@ export const planExercises = pgTable(
     targetReps: integer().notNull(),
     targetWeight: doublePrecision(),
     note: text(),
+    /** Done only when there is time and energy left; skipping it doesn't count as missing sets. */
+    optional: boolean().notNull().default(false),
     position: integer().notNull(),
   },
   (t) => [index().on(t.planDayId)],

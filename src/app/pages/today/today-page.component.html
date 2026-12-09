@@ -46,7 +46,7 @@
           <p class="eyebrow">Today · {{ t.planName }}</p>
           <h2 class="tag" id="today-day">{{ t.day.name }}</h2>
           <div class="chips">
-            <span class="chip"><app-icon name="layers" [size]="14" /> {{ t.exercises.length }} {{ t.exercises.length === 1 ? 'exercise' : 'exercises' }}</span>
+            <span class="chip"><app-icon name="layers" [size]="14" /> {{ counts().required }} {{ counts().required === 1 ? 'exercise' : 'exercises' }}@if (counts().optional) { + {{ counts().optional }} optional }</span>
             <span class="chip"><app-icon name="timer" [size]="14" /> {{ totalSets() }} sets</span>
             @if (t.workout?.status === 'done') {
               <span class="chip done"><app-icon name="check" [size]="14" /> Done</span>
@@ -70,7 +70,7 @@
             @for (e of t.exercises; track e.id) {
               <li>
                 <div class="ex-head">
-                  <strong>{{ e.name }}@if (e.note) {<span class="note"> – {{ e.note }}</span>}</strong>
+                  <strong>{{ e.name }}@if (e.note) {<span class="note"> – {{ e.note }}</span>}@if (e.optional) { <span class="opt">Optional</span>}</strong>
                   <span class="target">
                     {{ e.targetSets }} × {{ e.targetReps }}@if (e.targetWeight !== null) { · {{ fmt.load(e.targetWeight, e.bodyweight) }} } @else if (e.bodyweight) { · BW }
                   </span>

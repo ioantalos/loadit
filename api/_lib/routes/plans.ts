@@ -37,6 +37,7 @@ export async function loadPlan(userId: string, where: { id?: string; active?: tr
           targetSets: planExercises.targetSets,
           targetReps: planExercises.targetReps,
           targetWeight: planExercises.targetWeight,
+          optional: planExercises.optional,
           primaryMuscle: exerciseCatalog.primaryMuscle,
           secondaryMuscles: exerciseCatalog.secondaryMuscles,
           bodyweight: isBodyweight,
@@ -73,6 +74,7 @@ export async function loadPlan(userId: string, where: { id?: string; active?: tr
           targetSets: e.targetSets,
           targetReps: e.targetReps,
           targetWeight: e.targetWeight,
+          optional: e.optional,
           primaryMuscle: e.primaryMuscle,
           secondaryMuscles: e.secondaryMuscles ?? [],
           bodyweight: e.bodyweight,
@@ -94,6 +96,7 @@ function exerciseRows(input: PlanInput, dayIds: string[], ids: Map<string, strin
       targetSets: e.targetSets,
       targetReps: e.targetReps,
       targetWeight: e.targetWeight,
+      optional: e.optional ?? false,
       position,
     })),
   );

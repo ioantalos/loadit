@@ -36,6 +36,7 @@ interface ExerciseState {
   primaryMuscle: WorkoutExercise['primaryMuscle'];
   secondaryMuscles: WorkoutExercise['secondaryMuscles'];
   bodyweight: boolean;
+  optional: boolean;
   target: string | null;
   /** Every target rep was hit last time: time to add load. */
   progress: string | null;
@@ -126,7 +127,7 @@ export class WorkoutPageComponent {
   protected readonly progress = computed(() => {
     const body = this.workout.value()?.bodyWeight ?? 0;
     const list = this.exercises();
-    const all = list.flatMap((e) => e.sets);
+    const all = list.filter((e) => !e.optional || e.sets.some((s) => s.done)).flatMap((e) => e.sets);
     const volume = list.reduce(
       (v, e) => e.sets.reduce((sum, s) => (s.done ? sum + (s.reps ?? 0) * ((s.weight ?? 0) + (e.bodyweight ? body : 0)) : sum), v),
       0,
@@ -161,6 +162,7 @@ export class WorkoutPageComponent {
             primaryMuscle: e.primaryMuscle,
             secondaryMuscles: e.secondaryMuscles,
             bodyweight: e.bodyweight,
+            optional: e.optional,
             target:
               e.targetSets !== null
                 ? `${e.targetSets} × ${e.targetReps}${e.targetWeight !== null ? ` · ${formatLoad(e.targetWeight, e.bodyweight)}` : e.bodyweight ? ' · BW' : ''}`

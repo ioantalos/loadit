@@ -103,6 +103,9 @@
                     (change)="setExercise(di, ei, 'weight', $any($event.target).value)" />
                 </label>
                 <div class="row-actions">
+                  <button type="button" class="mini opt" [attr.aria-pressed]="e.optional"
+                    [attr.aria-label]="'Exercise ' + (ei + 1) + ' optional'" title="Optional: do it if you have time and energy"
+                    (click)="toggleOptional(di, ei)">Optional</button>
                   <button type="button" class="mini" [disabled]="ei === 0" (click)="moveExercise(di, ei, -1)"
                     [attr.aria-label]="'Move exercise ' + (ei + 1) + ' up'">↑</button>
                   <button type="button" class="mini" [disabled]="ei === d.exercises.length - 1"

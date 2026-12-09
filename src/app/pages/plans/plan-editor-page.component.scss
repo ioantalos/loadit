@@ -257,6 +257,22 @@ legend {
     opacity: 0.35;
     cursor: default;
   }
+
+  &.opt {
+    width: auto;
+    margin-right: auto;
+    padding: 0 $space-3;
+    border-style: dashed;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  &.opt[aria-pressed='true'] {
+    border-style: solid;
+    border-color: var(--inverse);
+    background: var(--inverse);
+    color: var(--on-inverse);
+  }
 }
 
 .add {

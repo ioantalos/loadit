@@ -94,6 +94,17 @@
   }
 }
 
+.opt {
+  margin-left: 4px;
+  padding: 1px 8px;
+  border: 1px dashed var(--border-strong);
+  border-radius: $pill;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
 .target {
   flex: none;
   font-size: 0.8125rem;

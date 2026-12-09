@@ -1,0 +1,1 @@
+ALTER TABLE "plan_exercises" ADD COLUMN "optional" boolean DEFAULT false NOT NULL;
