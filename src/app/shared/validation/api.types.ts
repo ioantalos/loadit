@@ -32,6 +32,8 @@ export interface PlanExercise extends ExerciseMuscles {
   targetReps: number;
   targetWeight: number | null;
   optional: boolean;
+  drops: number;
+  linkedToNext: boolean;
 }
 
 export interface PlanDay {
@@ -61,6 +63,8 @@ export interface PlanSummary {
 export interface LoggedSet {
   exerciseId: string;
   setNumber: number;
+  /** 0 for the working set, then 1, 2… for its drop sets. */
+  drop: number;
   reps: number;
   weight: number;
 }
@@ -132,6 +136,8 @@ export interface WorkoutExercise extends ExerciseMuscles {
   targetReps: number | null;
   targetWeight: number | null;
   optional: boolean;
+  drops: number;
+  linkedToNext: boolean;
   sets: LoggedSet[];
   last: LastPerformance | null;
 }

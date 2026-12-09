@@ -95,97 +95,201 @@
       </p>
     }
 
-    @for (e of exercises(); track e.exerciseId; let ei = $index) {
-      <section class="card exercise" [attr.aria-labelledby]="'ex-' + ei">
-        <header>
-          @if (e.primaryMuscle) {
-            <app-muscle-map class="thumb" view="auto" [primary]="e.primaryMuscle" [secondary]="e.secondaryMuscles" />
+    <ng-template #setRows let-ei="ei" let-si="si" let-tag="tag" let-named="named">
+      @let e = exercises()[ei]!;
+      @let s = e.sets[si]!;
+      @let who = named ? e.name + ' set ' + (si + 1) : 'Set ' + (si + 1);
+      <div class="row" role="row" [class.done]="s.done">
+        <span class="num" role="cell">{{ tag }}</span>
+        <span class="prev" role="cell">
+          @if (named) {
+            <strong class="who">{{ e.name }}</strong>
           }
-          <div class="ex-title">
-            <h2 [id]="'ex-' + ei">{{ e.name }}@if (e.note) {<span class="note"> – {{ e.note }}</span>}</h2>
-            @if (e.optional) {
-              <p class="muscles">Optional · if you have time and energy</p>
-            }
-            @if (e.muscles) {
-              <p class="muscles">{{ e.muscles }}</p>
-            }
-          </div>
-          @if (e.target) {
-            <span class="target">{{ e.target }}</span>
-          }
-        </header>
-        @if (e.last; as last) {
-          <p class="eyebrow">Last time · {{ fmt.relative(last.date) }}</p>
-        }
-        @if (e.progress && editable() && !done()) {
-          <p class="level-up muted">{{ e.progress }}</p>
-        }
-
-        @if (editable()) {
-          <div class="sets" role="table" [attr.aria-label]="e.name + ' sets'">
-            <div class="row head" role="row">
-              <span role="columnheader">Set</span>
-              <span role="columnheader">Last</span>
-              <span role="columnheader">
-                @if (e.bodyweight) {
-                  <span title="Added weight in kg, on top of bodyweight">+kg</span>
-                } @else {
-                  kg
-                }
-              </span>
-              <span role="columnheader">Reps</span>
-              <span role="columnheader"><span class="visually-hidden">Done</span></span>
-            </div>
-            @for (s of e.sets; track $index; let si = $index) {
-              <div class="row" role="row" [class.done]="s.done">
-                <span class="num" role="cell">{{ si + 1 }}</span>
-                <span class="prev" role="cell">{{ lastSet(e, si) ?? '—' }}</span>
-                <span role="cell">
-                  <input class="num-input" type="number" inputmode="decimal" min="0" step="0.5"
-                    [value]="e.bodyweight && !s.weight ? '' : (s.weight ?? '')" [placeholder]="e.bodyweight ? 'BW' : ''"
-                    [attr.aria-label]="'Set ' + (si + 1) + (e.bodyweight ? ' added weight in kg, empty for bodyweight only' : ' weight in kg')"
-                    (change)="setValue(ei, si, 'weight', $any($event.target).value)" />
-                </span>
-                <span role="cell">
-                  <input class="num-input" type="number" inputmode="numeric" min="0" step="1"
-                    [value]="s.reps ?? ''" [attr.aria-label]="'Set ' + (si + 1) + ' reps'"
-                    (change)="setValue(ei, si, 'reps', $any($event.target).value)" />
-                </span>
-                <span role="cell">
-                  <button type="button" class="tick" [class.on]="s.done" [attr.aria-pressed]="s.done"
-                    [attr.aria-label]="'Mark set ' + (si + 1) + ' as done'" (click)="toggle(ei, si)">
-                    <app-icon name="check" [size]="18" />
-                  </button>
-                </span>
-              </div>
-            }
-          </div>
-          <div class="set-actions">
-            <button type="button" class="btn ghost small" (click)="addSet(ei)">
-              <app-icon name="plus" [size]="16" /> Add set
+          {{ lastSet(e, si) ?? '—' }}
+        </span>
+        <span role="cell">
+          <input class="num-input" type="number" inputmode="decimal" min="0" step="0.5"
+            [value]="e.bodyweight && !s.weight ? '' : (s.weight ?? '')" [placeholder]="e.bodyweight ? 'BW' : ''"
+            [attr.aria-label]="who + (e.bodyweight ? ' added weight in kg, empty for bodyweight only' : ' weight in kg')"
+            (change)="setValue(ei, si, 'weight', $any($event.target).value)" />
+        </span>
+        <span role="cell">
+          <input class="num-input" type="number" inputmode="numeric" min="0" step="1"
+            [value]="s.reps ?? ''" [attr.aria-label]="who + ' reps'"
+            (change)="setValue(ei, si, 'reps', $any($event.target).value)" />
+        </span>
+        <span role="cell">
+          <button type="button" class="tick" [class.on]="s.done" [attr.aria-pressed]="s.done"
+            [attr.aria-label]="'Mark ' + who + ' as done'" (click)="toggle(ei, si)">
+            <app-icon name="check" [size]="18" />
+          </button>
+        </span>
+      </div>
+      @for (d of s.drops; track $index; let k = $index) {
+        <div class="row drop" role="row" [class.done]="d.done">
+          <span class="num" role="cell" aria-hidden="true">↳</span>
+          <span class="prev" role="cell">Drop {{ s.drops.length > 1 ? k + 1 : '' }} · {{ lastDrop(e, si, k) ?? '—' }}</span>
+          <span role="cell">
+            <input class="num-input" type="number" inputmode="decimal" min="0" step="0.5"
+              [value]="e.bodyweight && !d.weight ? '' : (d.weight ?? '')" [placeholder]="e.bodyweight ? 'BW' : ''"
+              [attr.aria-label]="who + ' drop ' + (k + 1) + ' weight in kg'"
+              (change)="setDropValue(ei, si, k, 'weight', $any($event.target).value)" />
+          </span>
+          <span role="cell">
+            <input class="num-input" type="number" inputmode="numeric" min="0" step="1"
+              [value]="d.reps ?? ''" [attr.aria-label]="who + ' drop ' + (k + 1) + ' reps'"
+              (change)="setDropValue(ei, si, k, 'reps', $any($event.target).value)" />
+          </span>
+          <span role="cell">
+            <button type="button" class="tick" [class.on]="d.done" [attr.aria-pressed]="d.done"
+              [attr.aria-label]="'Mark ' + who + ' drop ' + (k + 1) + ' as done'" (click)="toggleDrop(ei, si, k)">
+              <app-icon name="check" [size]="18" />
             </button>
-            @if (e.sets.length > 1) {
-              <button type="button" class="btn ghost small" (click)="removeSet(ei)">Remove last</button>
-            }
-          </div>
-        } @else {
-          @if (e.sets.length === 0 || !e.sets[0]!.done) {
-            <p class="muted">Skipped</p>
+          </span>
+        </div>
+      }
+    </ng-template>
+
+    <ng-template #headRow let-bodyweight="bodyweight">
+      <div class="row head" role="row">
+        <span role="columnheader">Set</span>
+        <span role="columnheader">Last</span>
+        <span role="columnheader">
+          @if (bodyweight) {
+            <span title="Added weight in kg, on top of bodyweight">+kg</span>
           } @else {
-            <ol class="logged">
-              @for (s of e.sets; track $index) {
-                @if (s.done) {
-                  <li>
-                    <span class="num">{{ $index + 1 }}</span>
-                    <strong>{{ fmt.load(s.weight ?? 0, e.bodyweight) }}</strong>
-                    <span class="muted">× {{ s.reps }}</span>
-                  </li>
+            kg
+          }
+        </span>
+        <span role="columnheader">Reps</span>
+        <span role="columnheader"><span class="visually-hidden">Done</span></span>
+      </div>
+    </ng-template>
+
+    <ng-template #logged let-ei="ei">
+      @let e = exercises()[ei]!;
+      @if (e.sets.length === 0 || !e.sets[0]!.done) {
+        <p class="muted">Skipped</p>
+      } @else {
+        <ol class="logged">
+          @for (s of e.sets; track $index) {
+            @if (s.done) {
+              <li>
+                <span class="num">{{ $index + 1 }}</span>
+                <strong>{{ fmt.load(s.weight ?? 0, e.bodyweight) }}</strong>
+                <span class="muted">× {{ s.reps }}</span>
+                @for (d of s.drops; track $index) {
+                  @if (d.done) {
+                    <span class="muted">↳ {{ fmt.load(d.weight ?? 0, e.bodyweight) }} × {{ d.reps }}</span>
+                  }
+                }
+              </li>
+            }
+          }
+        </ol>
+      }
+    </ng-template>
+
+    @for (b of blocks(); track b.key) {
+      @if (b.eis.length === 1) {
+        @let ei = b.eis[0]!;
+        @let e = exercises()[ei]!;
+        <section class="card exercise" [attr.aria-labelledby]="'ex-' + ei">
+          <header>
+            @if (e.primaryMuscle) {
+              <app-muscle-map class="thumb" view="auto" [primary]="e.primaryMuscle" [secondary]="e.secondaryMuscles" />
+            }
+            <div class="ex-title">
+              <h2 [id]="'ex-' + ei">{{ e.name }}@if (e.note) {<span class="note"> – {{ e.note }}</span>}</h2>
+              @if (e.optional) {
+                <p class="muscles">Optional · if you have time and energy</p>
+              }
+              @if (e.muscles) {
+                <p class="muscles">{{ e.muscles }}</p>
+              }
+            </div>
+            @if (e.target) {
+              <span class="target">{{ e.target }}</span>
+            }
+          </header>
+          @if (e.last; as last) {
+            <p class="eyebrow">Last time · {{ fmt.relative(last.date) }}</p>
+          }
+          @if (e.progress && editable() && !done()) {
+            <p class="level-up muted">{{ e.progress }}</p>
+          }
+
+          @if (editable()) {
+            <div class="sets" role="table" [attr.aria-label]="e.name + ' sets'">
+              <ng-container *ngTemplateOutlet="headRow; context: { bodyweight: e.bodyweight }" />
+              @for (s of e.sets; track $index; let si = $index) {
+                <ng-container *ngTemplateOutlet="setRows; context: { ei, si, tag: si + 1, named: false }" />
+              }
+            </div>
+            <div class="set-actions">
+              <button type="button" class="btn ghost small" (click)="addSet(ei)">
+                <app-icon name="plus" [size]="16" /> Add set
+              </button>
+              @if (e.sets.length > 1) {
+                <button type="button" class="btn ghost small" (click)="removeSet(ei)">Remove last</button>
+              }
+            </div>
+          } @else {
+            <ng-container *ngTemplateOutlet="logged; context: { ei }" />
+          }
+        </section>
+      } @else {
+        <section class="card exercise" [attr.aria-labelledby]="'grp-' + b.key">
+          <p class="eyebrow" [id]="'grp-' + b.key">{{ b.label }} · {{ b.rounds }} {{ b.rounds === 1 ? 'round' : 'rounds' }}</p>
+          <ol class="members">
+            @for (gi of b.eis; track gi; let li = $index) {
+              @let m = exercises()[gi]!;
+              <li>
+                <span class="letter">{{ letters[li] }}</span>
+                <div class="ex-title">
+                  <h2>{{ m.name }}@if (m.note) {<span class="note"> – {{ m.note }}</span>}</h2>
+                  @if (m.muscles) {
+                    <p class="muscles">{{ m.muscles }}</p>
+                  }
+                  @if (m.progress && editable() && !done()) {
+                    <p class="level-up muted">{{ m.progress }}</p>
+                  }
+                </div>
+                @if (m.target) {
+                  <span class="target">{{ m.target }}</span>
+                }
+              </li>
+            }
+          </ol>
+
+          @if (editable()) {
+            <div class="sets" role="table" [attr.aria-label]="b.label + ' rounds'">
+              <ng-container *ngTemplateOutlet="headRow; context: { bodyweight: false }" />
+              @for (r of range(b.rounds); track r) {
+                <div class="round" role="row"><span role="rowheader">Round {{ r + 1 }}</span></div>
+                @for (gi of b.eis; track gi; let li = $index) {
+                  @if (r < exercises()[gi]!.sets.length) {
+                    <ng-container *ngTemplateOutlet="setRows; context: { ei: gi, si: r, tag: letters[li] + (r + 1), named: true }" />
+                  }
                 }
               }
-            </ol>
+            </div>
+            <div class="set-actions">
+              <button type="button" class="btn ghost small" (click)="addRound(b)">
+                <app-icon name="plus" [size]="16" /> Add round
+              </button>
+              @if (b.rounds > 1) {
+                <button type="button" class="btn ghost small" (click)="removeRound(b)">Remove last round</button>
+              }
+            </div>
+          } @else {
+            @for (gi of b.eis; track gi; let li = $index) {
+              <p class="who">{{ letters[li] }} · {{ exercises()[gi]!.name }}</p>
+              <ng-container *ngTemplateOutlet="logged; context: { ei: gi }" />
+            }
           }
-        }
-      </section>
+        </section>
+      }
     }
 
     @if (error(); as message) {

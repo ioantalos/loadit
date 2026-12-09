@@ -74,7 +74,7 @@
 
         <ol class="exercises">
           @for (e of d.exercises; track $index; let ei = $index) {
-            <li class="exercise">
+            <li class="exercise" [class.grouped]="e.linkedToNext || d.exercises[ei - 1]?.linkedToNext">
               @let m = muscles(e.catalogId);
               <button type="button" class="pick" [class.unset]="!e.catalogId" (click)="openPicker(di, ei)"
                 [attr.aria-label]="(e.catalogId ? 'Exercise ' + (ei + 1) + ': ' + e.name + '. Change' : 'Choose exercise ' + (ei + 1))">
@@ -118,6 +118,11 @@
                     [placeholder]="bw ? 'BW' : ''"
                     (change)="setExercise(di, ei, 'weight', $any($event.target).value)" />
                 </label>
+                <label>
+                  <span title="Drop sets after every set: lower the weight and keep going without rest">Drops</span>
+                  <input class="input" type="number" inputmode="numeric" min="0" max="3" [value]="e.drops ?? 0"
+                    (change)="setExercise(di, ei, 'drops', $any($event.target).value)" />
+                </label>
                 <div class="row-actions">
                   <button type="button" class="mini opt" [attr.aria-pressed]="e.optional"
                     [attr.aria-label]="'Exercise ' + (ei + 1) + ' optional'" title="Optional: do it if you have time and energy"
@@ -130,6 +135,18 @@
                     [attr.aria-label]="'Remove exercise ' + (ei + 1)"><app-icon name="close" [size]="14" /></button>
                 </div>
               </div>
+              @if (ei < d.exercises.length - 1) {
+                @let size = groupSize(d, ei);
+                <button type="button" class="link" [attr.aria-pressed]="e.linkedToNext"
+                  [attr.aria-label]="'Do exercise ' + (ei + 1) + ' back to back with exercise ' + (ei + 2)"
+                  title="Back to back: 2 exercises make a superset, 3 or more a circuit" (click)="toggleLink(di, ei)">
+                  @if (e.linkedToNext) {
+                    <span class="link-label">{{ size === 2 ? 'Superset' : 'Circuit' }}</span> with next · Unlink
+                  } @else {
+                    + Superset / circuit with next
+                  }
+                </button>
+              }
             </li>
           }
         </ol>

@@ -6,6 +6,7 @@ interface Row extends Record<string, unknown> {
   exercise_id: string;
   date: string;
   set_number: number;
+  drop: number;
   reps: number;
   weight: number;
 }
@@ -34,14 +35,14 @@ export async function lastPerformance(
         )})
       order by ws.exercise_id, w.date desc, w.completed_at desc nulls last
     )
-    select l.exercise_id, l.date::text as date, s.set_number, s.reps, s.weight
+    select l.exercise_id, l.date::text as date, s.set_number, s.drop_index as drop, s.reps, s.weight
     from latest l
     join workout_sets s on s.workout_id = l.workout_id and s.exercise_id = l.exercise_id
-    order by l.exercise_id, s.set_number
+    order by l.exercise_id, s.set_number, s.drop_index
   `);
   for (const r of rows) {
     const entry = result.get(r.exercise_id) ?? { date: r.date, sets: [] };
-    entry.sets.push({ exerciseId: r.exercise_id, setNumber: r.set_number, reps: r.reps, weight: Number(r.weight) });
+    entry.sets.push({ exerciseId: r.exercise_id, setNumber: r.set_number, drop: r.drop, reps: r.reps, weight: Number(r.weight) });
     result.set(r.exercise_id, entry);
   }
   return result;

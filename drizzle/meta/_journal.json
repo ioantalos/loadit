@@ -57,6 +57,13 @@
       "when": 1796815012981,
       "tag": "0007_schedule_moves",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796820880835,
+      "tag": "0008_drops_and_groups",
+      "breakpoints": true
     }
   ]
 }

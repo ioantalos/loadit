@@ -71,6 +71,8 @@ export const planExerciseInput = z.object({
   targetReps: z.int().check(z.minimum(1, 'At least 1 rep.'), z.maximum(100, 'At most 100 reps.')),
   targetWeight: z.nullable(z.number().check(z.gte(0, 'Weight cannot be negative.'), z.lte(1000, 'Weight is too high.'))),
   optional: z.optional(z.boolean()),
+  drops: z.optional(z.int().check(z.minimum(0), z.maximum(3, 'At most 3 drop sets.'))),
+  linkedToNext: z.optional(z.boolean()),
 });
 
 export const planDayInput = z.object({
@@ -108,6 +110,7 @@ export const missedWorkoutInput = z
 export const workoutSetInput = z.object({
   exerciseId: z.string(),
   setNumber: z.int().check(z.minimum(1), z.maximum(20)),
+  drop: z.optional(z.int().check(z.minimum(0), z.maximum(3))),
   reps: z.int().check(z.minimum(0, 'Reps cannot be negative.'), z.maximum(500, 'Too many reps.')),
   weight: z.number().check(z.gte(0, 'Weight cannot be negative.'), z.lte(1000, 'Weight is too high.')),
 });

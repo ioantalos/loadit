@@ -38,6 +38,8 @@ export async function loadPlan(userId: string, where: { id?: string; active?: tr
           targetReps: planExercises.targetReps,
           targetWeight: planExercises.targetWeight,
           optional: planExercises.optional,
+          drops: planExercises.drops,
+          linkedToNext: planExercises.linkedToNext,
           primaryMuscle: exerciseCatalog.primaryMuscle,
           secondaryMuscles: exerciseCatalog.secondaryMuscles,
           bodyweight: isBodyweight,
@@ -75,6 +77,8 @@ export async function loadPlan(userId: string, where: { id?: string; active?: tr
           targetReps: e.targetReps,
           targetWeight: e.targetWeight,
           optional: e.optional,
+          drops: e.drops,
+          linkedToNext: e.linkedToNext,
           primaryMuscle: e.primaryMuscle,
           secondaryMuscles: e.secondaryMuscles ?? [],
           bodyweight: e.bodyweight,
@@ -89,7 +93,7 @@ function sortDays(input: PlanInput) {
 
 function exerciseRows(input: PlanInput, dayIds: string[], ids: Map<string, string>) {
   return sortDays(input).flatMap((day, i) =>
-    day.exercises.map((e, position) => ({
+    day.exercises.map((e, position, list) => ({
       planDayId: dayIds[i] ?? '',
       exerciseId: ids.get(e.catalogId) ?? '',
       note: e.note || null,
@@ -97,6 +101,8 @@ function exerciseRows(input: PlanInput, dayIds: string[], ids: Map<string, strin
       targetReps: e.targetReps,
       targetWeight: e.targetWeight,
       optional: e.optional ?? false,
+      drops: e.drops ?? 0,
+      linkedToNext: (e.linkedToNext ?? false) && position < list.length - 1,
       position,
     })),
   );

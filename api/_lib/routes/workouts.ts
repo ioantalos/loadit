@@ -1,4 +1,4 @@
-import { and, asc, count, countDistinct, desc, eq, sql, sum } from 'drizzle-orm';
+import { and, asc, countDistinct, desc, eq, sql, sum } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type { BatchItem } from 'drizzle-orm/batch';
 import { HTTPException } from 'hono/http-exception';
@@ -41,6 +41,7 @@ async function loadDetail(userId: string, id: string): Promise<WorkoutDetail> {
       exerciseId: workoutSets.exerciseId,
       name: exercises.name,
       setNumber: workoutSets.setNumber,
+      drop: workoutSets.drop,
       reps: workoutSets.reps,
       weight: workoutSets.weight,
       primaryMuscle: exerciseCatalog.primaryMuscle,
@@ -51,7 +52,7 @@ async function loadDetail(userId: string, id: string): Promise<WorkoutDetail> {
     .innerJoin(exercises, eq(exercises.id, workoutSets.exerciseId))
     .leftJoin(exerciseCatalog, eq(exerciseCatalog.id, exercises.catalogId))
     .where(eq(workoutSets.workoutId, id))
-    .orderBy(asc(workoutSets.setNumber));
+    .orderBy(asc(workoutSets.setNumber), asc(workoutSets.drop));
   const targets = w.planDayId
     ? await db
         .select({
@@ -62,6 +63,8 @@ async function loadDetail(userId: string, id: string): Promise<WorkoutDetail> {
           targetReps: planExercises.targetReps,
           targetWeight: planExercises.targetWeight,
           optional: planExercises.optional,
+          drops: planExercises.drops,
+          linkedToNext: planExercises.linkedToNext,
           primaryMuscle: exerciseCatalog.primaryMuscle,
           secondaryMuscles: exerciseCatalog.secondaryMuscles,
           bodyweight: isBodyweight,
@@ -85,6 +88,8 @@ async function loadDetail(userId: string, id: string): Promise<WorkoutDetail> {
         targetReps: null,
         targetWeight: null,
         optional: false,
+        drops: 0,
+        linkedToNext: false,
         primaryMuscle: s.primaryMuscle,
         secondaryMuscles: s.secondaryMuscles ?? [],
         bodyweight: s.bodyweight,
@@ -93,7 +98,7 @@ async function loadDetail(userId: string, id: string): Promise<WorkoutDetail> {
       };
       list.push(entry);
     }
-    entry.sets.push({ exerciseId: s.exerciseId, setNumber: s.setNumber, reps: s.reps, weight: s.weight });
+    entry.sets.push({ exerciseId: s.exerciseId, setNumber: s.setNumber, drop: s.drop, reps: s.reps, weight: s.weight });
   }
   const last = await lastPerformance(userId, list.map((e) => e.exerciseId), w.date, w.id);
   for (const e of list) e.last = last.get(e.exerciseId) ?? null;
@@ -127,7 +132,7 @@ async function saveSets(userId: string, id: string, input: WorkoutSaveInput, com
   }
   await db.batch([
     db.delete(workoutSets).where(eq(workoutSets.workoutId, id)),
-    ...(input.sets.length ? [db.insert(workoutSets).values(input.sets.map((s) => ({ ...s, workoutId: id })))] : []),
+    ...(input.sets.length ? [db.insert(workoutSets).values(input.sets.map((s) => ({ ...s, drop: s.drop ?? 0, workoutId: id })))] : []),
     ...(Object.keys(update).length ? [db.update(workouts).set(update).where(eq(workouts.id, id))] : []),
   ]);
 }
@@ -174,7 +179,7 @@ export const workoutRoutes = new Hono<AppEnv>()
         timerStartedAt: workouts.timerStartedAt,
         durationSec: workouts.durationSec,
         exerciseCount: countDistinct(workoutSets.exerciseId),
-        setCount: count(workoutSets.id),
+        setCount: sql<number>`count(${workoutSets.id}) filter (where ${workoutSets.drop} = 0)`.mapWith(Number),
         volume: sum(sql`${workoutSets.reps} * ${setLoad('workout_sets', 'workouts')}`).mapWith(Number),
       })
       .from(workouts)

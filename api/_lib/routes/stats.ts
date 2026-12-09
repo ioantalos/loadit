@@ -35,7 +35,7 @@ export const statsRoutes = new Hono<AppEnv>()
     const { rows } = await db.execute<DayRow>(sql`
       select w.date::text as date,
              count(distinct w.id)::int as workouts,
-             count(s.id)::int as sets,
+             (count(s.id) filter (where s.drop_index = 0))::int as sets,
              coalesce(sum(s.reps * ${setLoad()}), 0)::float8 as volume
       from workouts w
       left join workout_sets s on s.workout_id = w.id

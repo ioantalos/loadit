@@ -77,8 +77,28 @@ export class TodayPageComponent {
 
   protected readonly fmt = { compact: formatCompact, number: formatNumber, load: formatLoad, relative: relativeDay };
 
+  /** "Superset" / "Circuit" on the first exercise of each group, keyed by index. */
+  protected readonly groups = computed(() => {
+    const list = this.training()?.exercises ?? [];
+    const labels = new Map<number, string>();
+    for (let i = 0; i < list.length; i++) {
+      if (!list[i]?.linkedToNext || list[i - 1]?.linkedToNext) continue;
+      let size = 1;
+      while (list[i + size - 1]?.linkedToNext && i + size < list.length) size++;
+      labels.set(i, size === 2 ? 'Superset' : 'Circuit');
+    }
+    return labels;
+  });
+
   protected lastSummary(e: TodayExercise): string {
-    return e.last?.sets.map((s) => formatSet(s.reps, s.weight, e.bodyweight)).join(' · ') ?? '';
+    const sets = e.last?.sets ?? [];
+    return sets
+      .filter((s) => s.drop === 0)
+      .map((s) => {
+        const drops = sets.filter((d) => d.setNumber === s.setNumber && d.drop > 0);
+        return formatSet(s.reps, s.weight, e.bodyweight) + drops.map((d) => ` ↳ ${formatSet(d.reps, d.weight, e.bodyweight)}`).join('');
+      })
+      .join(' · ');
   }
 
   protected async moveMissed(): Promise<void> {

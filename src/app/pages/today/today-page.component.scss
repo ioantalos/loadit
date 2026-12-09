@@ -97,6 +97,15 @@
     padding: 14px 0;
     border-top: 1px dashed var(--border);
 
+    &.grouped {
+      padding-left: $space-3;
+      border-left: 2px solid var(--text);
+    }
+
+    &.grouped + .grouped {
+      border-top-style: none;
+    }
+
     &:last-child {
       padding-bottom: 0;
     }

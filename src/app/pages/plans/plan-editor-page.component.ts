@@ -22,6 +22,8 @@ interface ExerciseDraft {
   reps: number | null;
   weight: number | null;
   optional: boolean;
+  drops: number | null;
+  linkedToNext: boolean;
 }
 
 interface DayDraft {
@@ -44,7 +46,7 @@ const SPREAD: Record<number, number[]> = {
   7: [1, 2, 3, 4, 5, 6, 0],
 };
 const order = (weekday: number) => (weekday + 6) % 7;
-const blankExercise = (): ExerciseDraft => ({ catalogId: null, name: '', note: '', sets: 3, reps: 10, weight: null, optional: false });
+const blankExercise = (): ExerciseDraft => ({ catalogId: null, name: '', note: '', sets: 3, reps: 10, weight: null, optional: false, drops: 0, linkedToNext: false });
 const dayLabel = (i: number) => `Day ${String.fromCharCode(65 + i)}`;
 
 function dayInput(d: DayDraft): PlanDayInput {
@@ -60,6 +62,8 @@ function dayInput(d: DayDraft): PlanDayInput {
         targetReps: Math.round(e.reps ?? 0),
         targetWeight: e.weight,
         optional: e.optional,
+        drops: Math.round(e.drops ?? 0),
+        linkedToNext: e.linkedToNext,
       })),
   };
 }
@@ -128,6 +132,8 @@ export class PlanEditorPageComponent {
               reps: e.targetReps,
               weight: e.targetWeight,
               optional: e.optional,
+              drops: e.drops,
+              linkedToNext: e.linkedToNext,
             })),
           })),
         );
@@ -197,13 +203,29 @@ export class PlanEditorPageComponent {
     return !!catalogId && this.catalog.byId().get(catalogId)?.equipment === 'bodyweight';
   }
 
-  protected setExercise(di: number, ei: number, field: 'note' | 'sets' | 'reps' | 'weight', raw: string): void {
+  protected setExercise(di: number, ei: number, field: 'note' | 'sets' | 'reps' | 'weight' | 'drops', raw: string): void {
     const value =
       field === 'note' ? raw : raw.trim() === '' ? null : Number.isFinite(Number(raw.replace(',', '.'))) ? Number(raw.replace(',', '.')) : null;
     this.patchDay(di, (d) => ({
       ...d,
       exercises: d.exercises.map((e, i) => (i === ei ? { ...e, [field]: value } : e)),
     }));
+  }
+
+  protected toggleLink(di: number, ei: number): void {
+    this.patchDay(di, (d) => ({
+      ...d,
+      exercises: d.exercises.map((e, i) => (i === ei ? { ...e, linkedToNext: !e.linkedToNext } : e)),
+    }));
+  }
+
+  /** Size of the superset or circuit that exercise `ei` belongs to (1 when on its own). */
+  protected groupSize(d: DayDraft, ei: number): number {
+    let start = ei;
+    while (start > 0 && d.exercises[start - 1]?.linkedToNext) start--;
+    let end = start;
+    while (end < d.exercises.length - 1 && d.exercises[end]?.linkedToNext) end++;
+    return end - start + 1;
   }
 
   protected toggleOptional(di: number, ei: number): void {
@@ -239,7 +261,10 @@ export class PlanEditorPageComponent {
     const chosen = d.exercises.filter((e) => e.catalogId);
     const optional = chosen.filter((e) => e.optional).length;
     const count = `${chosen.length - optional} ${chosen.length - optional === 1 ? 'exercise' : 'exercises'}`;
-    return optional ? `${count} + ${optional} optional` : count;
+    const groups = d.exercises.filter((e, i) => e.linkedToNext && !d.exercises[i - 1]?.linkedToNext).length;
+    const parts = [optional ? `${count} + ${optional} optional` : count];
+    if (groups) parts.push(`${groups} ${groups === 1 ? 'group' : 'groups'}`);
+    return parts.join(' · ');
   }
 
   protected names(d: DayDraft): string {

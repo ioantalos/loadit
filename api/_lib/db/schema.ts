@@ -178,6 +178,10 @@ export const planExercises = pgTable(
     note: text(),
     /** Done only when there is time and energy left; skipping it doesn't count as missing sets. */
     optional: boolean().notNull().default(false),
+    /** Drop sets after every working set. */
+    drops: integer().notNull().default(0),
+    /** Done back to back with the next exercise: two make a superset, three or more a circuit. */
+    linkedToNext: boolean().notNull().default(false),
     position: integer().notNull(),
   },
   (t) => [index().on(t.planDayId)],
@@ -218,6 +222,8 @@ export const workoutSets = pgTable(
       .notNull()
       .references(() => exercises.id, { onDelete: 'cascade' }),
     setNumber: integer().notNull(),
+    /** 0 for the working set, then 1, 2… for its drop sets. */
+    drop: integer('drop_index').notNull().default(0),
     reps: integer().notNull(),
     weight: doublePrecision().notNull(),
   },

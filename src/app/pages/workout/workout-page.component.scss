@@ -182,6 +182,61 @@
   font-variant-numeric: tabular-nums;
 }
 
+.drop {
+  padding-top: 0;
+
+  .num,
+  .prev {
+    font-size: 0.75rem;
+    color: var(--text-3);
+  }
+}
+
+.round {
+  padding: $space-2 4px 0;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.who {
+  display: block;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  color: var(--text);
+  text-overflow: ellipsis;
+}
+
+.members {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: $space-3;
+  }
+}
+
+.letter {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: $pill;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
 .prev {
   overflow: hidden;
   font-size: 0.8125rem;

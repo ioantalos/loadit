@@ -97,12 +97,15 @@
           }
 
           <ol class="exercises">
-            @for (e of t.exercises; track e.id) {
-              <li>
+            @for (e of t.exercises; track e.id; let i = $index) {
+              <li [class.grouped]="e.linkedToNext || t.exercises[i - 1]?.linkedToNext">
+                @if (groups().get(i); as label) {
+                  <span class="eyebrow">{{ label }}</span>
+                }
                 <div class="ex-head">
                   <strong>{{ e.name }}@if (e.note) {<span class="note"> – {{ e.note }}</span>}@if (e.optional) { <span class="opt">Optional</span>}</strong>
                   <span class="target">
-                    {{ e.targetSets }} × {{ e.targetReps }}@if (e.targetWeight !== null) { · {{ fmt.load(e.targetWeight, e.bodyweight) }} } @else if (e.bodyweight) { · BW }
+                    {{ e.targetSets }} × {{ e.targetReps }}@if (e.targetWeight !== null) { · {{ fmt.load(e.targetWeight, e.bodyweight) }} } @else if (e.bodyweight) { · BW }@if (e.drops) { · {{ e.drops }} {{ e.drops === 1 ? 'drop' : 'drops' }} }
                   </span>
                 </div>
                 @if (e.last; as last) {

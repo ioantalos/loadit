@@ -11,21 +11,34 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { PreferencesService } from '../../core/preferences.service';
 import { formatLong, relativeDay, todayIso } from '../../core/dates';
 import { formatClock, formatCompact, formatDuration, formatLoad, formatMuscles, formatNumber, formatSet } from '../../core/format';
 import { errorMessage } from '../../core/http';
-import type { WorkoutDetail, WorkoutExercise } from '../../shared/validation/api.types';
+import type { LoggedSet, WorkoutDetail, WorkoutExercise } from '../../shared/validation/api.types';
 import type { WorkoutSaveInput } from '../../shared/validation/gym.schema';
 import { MuscleMapComponent } from '../../shared/charts/muscle-map.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 
-interface SetRow {
+interface DropRow {
   reps: number | null;
   weight: number | null;
   done: boolean;
+}
+
+interface SetRow extends DropRow {
+  drops: DropRow[];
+}
+
+/** One exercise on its own, or a superset / circuit done in rounds. */
+interface Block {
+  key: string;
+  eis: number[];
+  label: string;
+  rounds: number;
 }
 
 interface ExerciseState {
@@ -37,6 +50,7 @@ interface ExerciseState {
   secondaryMuscles: WorkoutExercise['secondaryMuscles'];
   bodyweight: boolean;
   optional: boolean;
+  linkedToNext: boolean;
   target: string | null;
   /** Every target rep was hit last time: time to add load. */
   progress: string | null;
@@ -50,25 +64,46 @@ interface RestState {
 }
 
 const MAX_SETS = 20;
+const LETTERS = 'ABCDEFGHIJ';
+
+const mains = (sets: LoggedSet[]) => sets.filter((s) => s.drop === 0);
+const dropsOf = (sets: LoggedSet[], setNumber: number) => sets.filter((s) => s.setNumber === setNumber && s.drop > 0);
 const restKey = (id: string) => `loadit:rest:${id}`;
 
 function progression(e: WorkoutExercise): string | null {
   const { targetSets, targetReps, last } = e;
-  if (!targetSets || !targetReps || !last || last.sets.length < targetSets) return null;
-  if (!last.sets.slice(0, targetSets).every((s) => s.reps >= targetReps)) return null;
-  const top = Math.max(...last.sets.map((s) => s.weight));
+  const sets = last ? mains(last.sets) : [];
+  if (!targetSets || !targetReps || sets.length < targetSets) return null;
+  if (!sets.slice(0, targetSets).every((s) => s.reps >= targetReps)) return null;
+  const top = Math.max(...sets.map((s) => s.weight));
   return `You hit ${targetSets} × ${targetReps} at ${formatLoad(top, e.bodyweight)} last time. Add weight.`;
 }
 
+/** Drop rows for a set: the logged ones, topped up to the planned count with last time's values. */
+function dropRows(logged: LoggedSet[], previous: LoggedSet[], count: number): DropRow[] {
+  const rows: DropRow[] = logged.map((d) => ({ reps: d.reps, weight: d.weight, done: true }));
+  for (let k = rows.length; k < count; k++) {
+    const prev = previous[k];
+    rows.push({ reps: prev?.reps ?? null, weight: prev?.weight ?? null, done: false });
+  }
+  return rows;
+}
+
 function initialSets(e: WorkoutExercise): SetRow[] {
-  const rows: SetRow[] = e.sets.map((s) => ({ reps: s.reps, weight: s.weight, done: true }));
+  const lastSets = e.last?.sets ?? [];
+  const lastMains = mains(lastSets);
+  const rows: SetRow[] = mains(e.sets).map((s) => {
+    const previous = dropsOf(lastSets, lastMains[s.setNumber - 1]?.setNumber ?? -1);
+    return { reps: s.reps, weight: s.weight, done: true, drops: dropRows(dropsOf(e.sets, s.setNumber), previous, e.drops) };
+  });
   const total = Math.max(e.targetSets ?? 0, rows.length, 1);
   for (let i = rows.length; i < total; i++) {
-    const prev = e.last?.sets[i] ?? e.last?.sets[e.last.sets.length - 1];
+    const prev = lastMains[i] ?? lastMains[lastMains.length - 1];
     rows.push({
       reps: prev?.reps ?? e.targetReps ?? null,
       weight: prev?.weight ?? e.targetWeight ?? null,
       done: false,
+      drops: dropRows([], prev ? dropsOf(lastSets, prev.setNumber) : [], e.drops),
     });
   }
   return rows;
@@ -76,7 +111,7 @@ function initialSets(e: WorkoutExercise): SetRow[] {
 
 @Component({
   selector: 'app-workout-page',
-  imports: [RouterLink, IconComponent, MuscleMapComponent],
+  imports: [RouterLink, NgTemplateOutlet, IconComponent, MuscleMapComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './workout-page.component.html',
   styleUrl: './workout-page.component.scss',
@@ -133,11 +168,30 @@ export class WorkoutPageComponent {
     const body = this.workout.value()?.bodyWeight ?? 0;
     const list = this.exercises();
     const all = list.filter((e) => !e.optional || e.sets.some((s) => s.done)).flatMap((e) => e.sets);
-    const volume = list.reduce(
-      (v, e) => e.sets.reduce((sum, s) => (s.done ? sum + (s.reps ?? 0) * ((s.weight ?? 0) + (e.bodyweight ? body : 0)) : sum), v),
-      0,
-    );
+    let volume = 0;
+    for (const e of list) {
+      const load = (row: DropRow) => (row.reps ?? 0) * ((row.weight ?? 0) + (e.bodyweight ? body : 0));
+      for (const s of e.sets) {
+        if (!s.done) continue;
+        volume += load(s);
+        for (const d of s.drops) if (d.done) volume += load(d);
+      }
+    }
     return { done: all.filter((s) => s.done).length, total: all.length, volume };
+  });
+
+  protected readonly letters = LETTERS;
+  protected readonly blocks = computed<Block[]>(() => {
+    const list = this.exercises();
+    const blocks: Block[] = [];
+    for (let i = 0; i < list.length; i++) {
+      const eis = [i];
+      while (list[i]?.linkedToNext && i + 1 < list.length) eis.push(++i);
+      const rounds = Math.max(...eis.map((ei) => list[ei]?.sets.length ?? 0));
+      const label = eis.length === 1 ? '' : eis.length === 2 ? 'Superset' : 'Circuit';
+      blocks.push({ key: list[eis[0]!]!.exerciseId, eis, label, rounds });
+    }
+    return blocks;
   });
 
   protected readonly needsBodyWeight = computed(
@@ -168,9 +222,10 @@ export class WorkoutPageComponent {
             secondaryMuscles: e.secondaryMuscles,
             bodyweight: e.bodyweight,
             optional: e.optional,
+            linkedToNext: e.linkedToNext,
             target:
               e.targetSets !== null
-                ? `${e.targetSets} × ${e.targetReps}${e.targetWeight !== null ? ` · ${formatLoad(e.targetWeight, e.bodyweight)}` : e.bodyweight ? ' · BW' : ''}`
+                ? `${e.targetSets} × ${e.targetReps}${e.targetWeight !== null ? ` · ${formatLoad(e.targetWeight, e.bodyweight)}` : e.bodyweight ? ' · BW' : ''}${e.drops ? ` · ${e.drops} ${e.drops === 1 ? 'drop' : 'drops'}` : ''}`
                 : null,
             progress: progression(e),
             last: e.last,
@@ -259,28 +314,71 @@ export class WorkoutPageComponent {
     else localStorage.setItem(restKey(this.id()), JSON.stringify(state));
   }
 
+  private lastMain(e: ExerciseState, index: number): LoggedSet | undefined {
+    return mains(e.last?.sets ?? [])[index];
+  }
+
   protected lastSet(e: ExerciseState, index: number): string | null {
-    const s = e.last?.sets[index];
+    const s = this.lastMain(e, index);
     return s ? formatSet(s.reps, s.weight, e.bodyweight) : null;
   }
 
-  protected setValue(ei: number, si: number, field: 'reps' | 'weight', raw: string): void {
+  protected lastDrop(e: ExerciseState, index: number, k: number): string | null {
+    const main = this.lastMain(e, index);
+    const d = main ? dropsOf(e.last?.sets ?? [], main.setNumber)[k] : undefined;
+    return d ? formatSet(d.reps, d.weight, e.bodyweight) : null;
+  }
+
+  protected range(n: number): number[] {
+    return Array.from({ length: n }, (_, i) => i);
+  }
+
+  private parse(raw: string): number | null {
     const value = raw.trim() === '' ? null : Number(raw.replace(',', '.'));
-    this.updateSet(ei, si, { [field]: value !== null && Number.isFinite(value) ? value : null });
+    return value !== null && Number.isFinite(value) ? value : null;
+  }
+
+  protected setValue(ei: number, si: number, field: 'reps' | 'weight', raw: string): void {
+    this.updateSet(ei, si, (s) => ({ ...s, [field]: this.parse(raw) }));
+  }
+
+  protected setDropValue(ei: number, si: number, k: number, field: 'reps' | 'weight', raw: string): void {
+    this.updateSet(ei, si, (s) => ({ ...s, drops: s.drops.map((d, j) => (j === k ? { ...d, [field]: this.parse(raw) } : d)) }));
+  }
+
+  /** Last exercise of its group to have set `si`: the round is over after it, so rest. */
+  private endsRound(ei: number, si: number): boolean {
+    const block = this.blocks().find((b) => b.eis.includes(ei));
+    const withSet = (block?.eis ?? [ei]).filter((i) => (this.exercises()[i]?.sets.length ?? 0) > si);
+    return withSet[withSet.length - 1] === ei;
+  }
+
+  private onTick(rest: boolean): void {
+    if (this.backfill()) return;
+    void this.startTimer();
+    if (rest && this.prefs.autoRest()) this.startRest();
   }
 
   protected toggle(ei: number, si: number): void {
     const set = this.exercises()[ei]?.sets[si];
     if (!set) return;
-    if (!set.done && !this.backfill()) {
-      void this.startTimer();
-      if (this.prefs.autoRest()) this.startRest();
-    }
-    if (!set.done && (set.reps === null || set.weight === null)) {
-      this.updateSet(ei, si, { reps: set.reps ?? 0, weight: set.weight ?? 0, done: true });
-      return;
-    }
-    this.updateSet(ei, si, { done: !set.done });
+    if (!set.done) this.onTick(set.drops.length === 0 && this.endsRound(ei, si));
+    this.updateSet(ei, si, (s) => (s.done ? { ...s, done: false } : { ...s, reps: s.reps ?? 0, weight: s.weight ?? 0, done: true }));
+  }
+
+  protected toggleDrop(ei: number, si: number, k: number): void {
+    const set = this.exercises()[ei]?.sets[si];
+    const drop = set?.drops[k];
+    if (!set || !drop) return;
+    if (!drop.done) this.onTick(k === set.drops.length - 1 && this.endsRound(ei, si));
+    this.updateSet(ei, si, (s) => ({
+      ...s,
+      // A drop only follows its working set, so ticking one ticks the set too.
+      ...(drop.done ? {} : { reps: s.reps ?? 0, weight: s.weight ?? 0, done: true }),
+      drops: s.drops.map((d, j) =>
+        j === k ? (d.done ? { ...d, done: false } : { reps: d.reps ?? 0, weight: d.weight ?? 0, done: true }) : d,
+      ),
+    }));
   }
 
   protected addSet(ei: number): void {
@@ -288,7 +386,8 @@ export class WorkoutPageComponent {
       list.map((e, i) => {
         if (i !== ei || e.sets.length >= MAX_SETS) return e;
         const prev = e.sets[e.sets.length - 1];
-        return { ...e, sets: [...e.sets, { reps: prev?.reps ?? null, weight: prev?.weight ?? null, done: false }] };
+        const drops = (prev?.drops ?? []).map((d) => ({ reps: d.reps, weight: d.weight, done: false }));
+        return { ...e, sets: [...e.sets, { reps: prev?.reps ?? null, weight: prev?.weight ?? null, done: false, drops }] };
       }),
     );
   }
@@ -300,27 +399,38 @@ export class WorkoutPageComponent {
     this.scheduleSave();
   }
 
-  private updateSet(ei: number, si: number, patch: Partial<SetRow>): void {
+  protected addRound(block: Block): void {
+    for (const ei of block.eis) if ((this.exercises()[ei]?.sets.length ?? 0) === block.rounds) this.addSet(ei);
+  }
+
+  protected removeRound(block: Block): void {
+    for (const ei of block.eis) if ((this.exercises()[ei]?.sets.length ?? 0) === block.rounds) this.removeSet(ei);
+  }
+
+  private updateSet(ei: number, si: number, fn: (s: SetRow) => SetRow): void {
     this.exercises.update((list) =>
-      list.map((e, i) =>
-        i === ei ? { ...e, sets: e.sets.map((s, j) => (j === si ? { ...s, ...patch } : s)) } : e,
-      ),
+      list.map((e, i) => (i === ei ? { ...e, sets: e.sets.map((s, j) => (j === si ? fn(s) : s)) } : e)),
     );
     this.scheduleSave();
   }
 
   private payload(): WorkoutSaveInput {
+    const row = (exerciseId: string, setNumber: number, drop: number, s: DropRow) => ({
+      exerciseId,
+      setNumber,
+      drop,
+      reps: Math.max(0, Math.round(s.reps ?? 0)),
+      weight: Math.max(0, s.weight ?? 0),
+    });
     return {
       sets: this.exercises().flatMap((e) => {
         let n = 0;
         return e.sets
           .filter((s) => s.done)
-          .map((s) => ({
-            exerciseId: e.exerciseId,
-            setNumber: ++n,
-            reps: Math.max(0, Math.round(s.reps ?? 0)),
-            weight: Math.max(0, s.weight ?? 0),
-          }));
+          .flatMap((s) => {
+            const setNumber = ++n;
+            return [row(e.exerciseId, setNumber, 0, s), ...s.drops.filter((d) => d.done).map((d, k) => row(e.exerciseId, setNumber, k + 1, d))];
+          });
       }),
     };
   }
