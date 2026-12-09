@@ -97,6 +97,14 @@ export const workoutStartInput = z.object({
   date: isoDate,
 });
 
+export const missedWorkoutInput = z
+  .object({
+    planDayId: z.string().check(z.minLength(1)),
+    missedDate: isoDate,
+    date: isoDate,
+  })
+  .check(z.refine((m) => m.missedDate < m.date, 'The missed day must be before today.'));
+
 export const workoutSetInput = z.object({
   exerciseId: z.string(),
   setNumber: z.int().check(z.minimum(1), z.maximum(20)),
@@ -134,6 +142,7 @@ export type PlanInput = z.infer<typeof planInput>;
 export type PlanDayInput = z.infer<typeof planDayInput>;
 export type PlanExerciseInput = z.infer<typeof planExerciseInput>;
 export type WorkoutStartInput = z.infer<typeof workoutStartInput>;
+export type MissedWorkoutInput = z.infer<typeof missedWorkoutInput>;
 export type WorkoutSetInput = z.infer<typeof workoutSetInput>;
 export type WorkoutSaveInput = z.infer<typeof workoutSaveInput>;
 export type WorkoutDurationInput = z.infer<typeof workoutDurationInput>;

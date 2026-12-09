@@ -2,7 +2,7 @@ import { and, asc, count, countDistinct, desc, eq, sql, sum } from 'drizzle-orm'
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import type { Page, WorkoutDetail, WorkoutExercise, WorkoutSummary } from '../../../src/app/shared/validation/api.types.js';
-import { workoutDurationInput, workoutSaveInput, workoutStartInput, type WorkoutSaveInput } from '../../../src/app/shared/validation/gym.schema.js';
+import { missedWorkoutInput, workoutDurationInput, workoutSaveInput, workoutStartInput, type MissedWorkoutInput, type WorkoutSaveInput } from '../../../src/app/shared/validation/gym.schema.js';
 import { db, schema } from '../db/index.js';
 import { isBodyweight } from '../catalog.js';
 import { ownedExerciseIds } from '../exercises.js';
@@ -124,6 +124,33 @@ async function saveSets(userId: string, id: string, input: WorkoutSaveInput, com
   ]);
 }
 
+async function ownedPlanDay(userId: string, planDayId: string) {
+  const [day] = await db
+    .select({ name: planDays.name })
+    .from(planDays)
+    .innerJoin(plans, eq(plans.id, planDays.planId))
+    .where(and(eq(planDays.id, planDayId), eq(plans.userId, userId)));
+  return day ?? notFound('Plan day not found.');
+}
+
+/** An unfinished workout of the missed plan day, from the missed date up to today. */
+async function openMissed(userId: string, input: MissedWorkoutInput) {
+  const [open] = await db
+    .select({ id: workouts.id })
+    .from(workouts)
+    .where(
+      and(
+        eq(workouts.userId, userId),
+        eq(workouts.planDayId, input.planDayId),
+        eq(workouts.status, 'in_progress'),
+        sql`${workouts.date} between ${input.missedDate} and ${input.date}`,
+      ),
+    )
+    .orderBy(desc(workouts.startedAt))
+    .limit(1);
+  return open ?? null;
+}
+
 export const workoutRoutes = new Hono<AppEnv>()
   .get('/', async (c) => {
     const userId = c.get('userId');
@@ -186,6 +213,36 @@ export const workoutRoutes = new Hono<AppEnv>()
       .values({ userId, planDayId: input.planDayId, dayName, date: input.date, bodyWeight: me?.bodyWeight ?? null })
       .returning({ id: workouts.id });
     return c.json(await loadDetail(userId, created?.id ?? ''), 201);
+  })
+  .post('/missed/move', async (c) => {
+    const userId = c.get('userId');
+    const input = await body(c, missedWorkoutInput);
+    const day = await ownedPlanDay(userId, input.planDayId);
+    const open = await openMissed(userId, input);
+    if (open) {
+      await db.update(workouts).set({ date: input.date }).where(eq(workouts.id, open.id));
+      return c.json(await loadDetail(userId, open.id));
+    }
+    const [me] = await db.select({ bodyWeight: schema.user.bodyWeight }).from(schema.user).where(eq(schema.user.id, userId));
+    const [created] = await db
+      .insert(workouts)
+      .values({ userId, planDayId: input.planDayId, dayName: day.name, date: input.date, bodyWeight: me?.bodyWeight ?? null })
+      .returning({ id: workouts.id });
+    return c.json(await loadDetail(userId, created?.id ?? ''), 201);
+  })
+  .post('/missed/skip', async (c) => {
+    const userId = c.get('userId');
+    const input = await body(c, missedWorkoutInput);
+    const day = await ownedPlanDay(userId, input.planDayId);
+    const open = await openMissed(userId, input);
+    if (open) {
+      await db.update(workouts).set({ status: 'skipped', date: input.missedDate }).where(eq(workouts.id, open.id));
+    } else {
+      await db
+        .insert(workouts)
+        .values({ userId, planDayId: input.planDayId, dayName: day.name, date: input.missedDate, status: 'skipped' });
+    }
+    return c.json({ ok: true });
   })
   .get('/:id', async (c) => c.json(await loadDetail(c.get('userId'), c.req.param('id'))))
   .put('/:id', async (c) => {

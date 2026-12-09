@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
-import { formatLong, relativeDay, todayIso } from '../../core/dates';
+import { formatLong, formatWeekday, relativeDay, todayIso } from '../../core/dates';
 import { formatCompact, formatLoad, formatNumber, formatSet } from '../../core/format';
 import { errorMessage } from '../../core/http';
 import { DotHeatmapComponent } from '../../shared/charts/dot-heatmap.component';
@@ -28,7 +28,19 @@ export class TodayPageComponent {
   protected readonly today = httpResource<Today>(() => `/api/today?date=${this.date}`);
   protected readonly stats = httpResource<StatsSummary>(() => `/api/stats/summary?date=${this.date}`);
   protected readonly starting = signal(false);
+  protected readonly missedBusy = signal<'move' | 'skip' | null>(null);
   protected readonly error = signal<string | null>(null);
+
+  protected readonly missed = computed(() => {
+    const t = this.today.value();
+    return t && t.kind !== 'no-plan' ? t.missed : null;
+  });
+
+  protected readonly missedWhen = computed(() => {
+    const m = this.missed();
+    if (!m) return '';
+    return relativeDay(m.date, this.date) === 'Yesterday' ? 'yesterday' : `on ${formatWeekday(m.date)}`;
+  });
 
   protected readonly training = computed(() => {
     const t = this.today.value();
@@ -55,6 +67,35 @@ export class TodayPageComponent {
 
   protected lastSummary(e: TodayExercise): string {
     return e.last?.sets.map((s) => formatSet(s.reps, s.weight, e.bodyweight)).join(' · ') ?? '';
+  }
+
+  protected async moveMissed(): Promise<void> {
+    const m = this.missed();
+    if (!m) return;
+    this.missedBusy.set('move');
+    this.error.set(null);
+    try {
+      const workout = await this.api.moveMissedWorkout({ planDayId: m.planDayId, missedDate: m.date, date: this.date });
+      await this.router.navigate(['/workout', workout.id]);
+    } catch (err) {
+      this.error.set(errorMessage(err));
+      this.missedBusy.set(null);
+    }
+  }
+
+  protected async skipMissed(): Promise<void> {
+    const m = this.missed();
+    if (!m) return;
+    this.missedBusy.set('skip');
+    this.error.set(null);
+    try {
+      await this.api.skipMissedWorkout({ planDayId: m.planDayId, missedDate: m.date, date: this.date });
+      this.today.reload();
+    } catch (err) {
+      this.error.set(errorMessage(err));
+    } finally {
+      this.missedBusy.set(null);
+    }
   }
 
   protected async start(): Promise<void> {

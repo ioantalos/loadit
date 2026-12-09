@@ -1,0 +1,1 @@
+ALTER TYPE "public"."workout_status" ADD VALUE 'skipped';

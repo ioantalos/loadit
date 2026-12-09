@@ -183,7 +183,7 @@ export const planExercises = pgTable(
   (t) => [index().on(t.planDayId)],
 );
 
-export const workoutStatus = pgEnum('workout_status', ['in_progress', 'done']);
+export const workoutStatus = pgEnum('workout_status', ['in_progress', 'done', 'skipped']);
 
 export const workouts = pgTable(
   'workouts',

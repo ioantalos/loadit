@@ -43,6 +43,13 @@
       "when": 1796806955476,
       "tag": "0005_optional_exercises",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796807762680,
+      "tag": "0006_skipped_workouts",
+      "breakpoints": true
     }
   ]
 }

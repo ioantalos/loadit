@@ -1,6 +1,6 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, gte, lte } from 'drizzle-orm';
 import { Hono } from 'hono';
-import type { NextTraining, Plan, Today } from '../../../src/app/shared/validation/api.types.js';
+import type { MissedTraining, NextTraining, Plan, Today } from '../../../src/app/shared/validation/api.types.js';
 import { addDays, weekday } from '../dates.js';
 import { db, schema } from '../db/index.js';
 import { queryDate, type AppEnv } from '../http.js';
@@ -16,6 +16,41 @@ function nextTraining(plan: Plan, date: string): NextTraining | null {
   return null;
 }
 
+const LOOKBACK = 6;
+
+async function missedTraining(userId: string, plan: Plan, today: string): Promise<MissedTraining | null> {
+  const created = plan.createdAt.slice(0, 10);
+  for (let i = 1; i <= LOOKBACK; i++) {
+    const date = addDays(today, -i);
+    if (date < created) return null;
+    const day = plan.days.find((d) => d.weekday === weekday(date));
+    if (!day) continue;
+    // Only the latest planned day is offered; older misses have been overtaken by it.
+    const rows = await db
+      .select({ id: schema.workouts.id, status: schema.workouts.status })
+      .from(schema.workouts)
+      .where(
+        and(
+          eq(schema.workouts.userId, userId),
+          eq(schema.workouts.planDayId, day.id),
+          gte(schema.workouts.date, date),
+          lte(schema.workouts.date, today),
+        ),
+      )
+      .orderBy(desc(schema.workouts.startedAt));
+    if (rows.some((r) => r.status !== 'in_progress')) return null;
+    const open = rows[0];
+    return {
+      date,
+      planDayId: day.id,
+      dayName: day.name,
+      exerciseCount: day.exercises.length,
+      workout: open ? { id: open.id, status: open.status } : null,
+    };
+  }
+  return null;
+}
+
 export const todayRoutes = new Hono<AppEnv>().get('/', async (c) => {
   const userId = c.get('userId');
   const date = queryDate(c);
@@ -23,8 +58,9 @@ export const todayRoutes = new Hono<AppEnv>().get('/', async (c) => {
   if (!plan) return c.json<Today>({ kind: 'no-plan' });
 
   const next = nextTraining(plan, date);
+  const missed = await missedTraining(userId, plan, date);
   const day = plan.days.find((d) => d.weekday === weekday(date));
-  if (!day) return c.json<Today>({ kind: 'rest', date, planName: plan.name, next });
+  if (!day) return c.json<Today>({ kind: 'rest', date, planName: plan.name, next, missed });
 
   const [workout] = await db
     .select({ id: schema.workouts.id, status: schema.workouts.status })
@@ -54,5 +90,6 @@ export const todayRoutes = new Hono<AppEnv>().get('/', async (c) => {
     exercises: day.exercises.map((e) => ({ ...e, last: last.get(e.exerciseId) ?? null })),
     workout: workout ?? null,
     next,
+    missed,
   });
 });

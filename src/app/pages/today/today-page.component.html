@@ -18,6 +18,33 @@
       <button type="button" class="btn secondary" (click)="today.reload()">Retry</button>
     </div>
   } @else if (today.value(); as t) {
+    @if (missed(); as m) {
+      <section class="card missed" aria-labelledby="missed-title" role="region">
+        <p class="eyebrow">Missed training</p>
+        <h2 id="missed-title">
+          {{ m.workout ? 'You didn’t finish' : 'Did you miss' }} {{ m.dayName }} {{ missedWhen() }}{{ m.workout ? '.' : '?' }}
+        </h2>
+        <p class="muted">
+          {{ m.exerciseCount }} {{ m.exerciseCount === 1 ? 'exercise' : 'exercises' }}.
+          {{ m.workout ? 'Finish it today, or skip it and move on.' : 'Move it to today, or skip it and move on.' }}
+        </p>
+        <div class="missed-actions">
+          <button type="button" class="btn primary" [disabled]="missedBusy() !== null" (click)="moveMissed()">
+            <app-icon name="play" [size]="14" />
+            {{ missedBusy() === 'move' ? 'Moving…' : m.workout ? 'Finish it today' : 'Do it today' }}
+          </button>
+          <button type="button" class="btn ghost" [disabled]="missedBusy() !== null" (click)="skipMissed()">
+            {{ missedBusy() === 'skip' ? 'Skipping…' : 'Skip it' }}
+          </button>
+        </div>
+        @if (t.kind === 'rest' && error(); as message) {
+          <p class="form-error" role="alert">{{ message }}</p>
+        }
+        @if (t.kind === 'training') {
+          <p class="muted small">Today’s {{ t.day.name }} stays on the plan as well.</p>
+        }
+      </section>
+    }
     @switch (t.kind) {
       @case ('no-plan') {
         <section class="card hero empty-hero">

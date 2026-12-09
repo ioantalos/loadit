@@ -74,7 +74,7 @@ export interface TodayExercise extends PlanExercise {
   last: LastPerformance | null;
 }
 
-export type WorkoutStatus = 'in_progress' | 'done';
+export type WorkoutStatus = 'in_progress' | 'done' | 'skipped';
 
 export interface WorkoutRef {
   id: string;
@@ -87,6 +87,16 @@ export interface NextTraining {
   exerciseCount: number;
 }
 
+/** The latest planned day before today that was neither done nor skipped. */
+export interface MissedTraining {
+  date: string;
+  planDayId: string;
+  dayName: string;
+  exerciseCount: number;
+  /** A workout for it that was started but not finished. */
+  workout: WorkoutRef | null;
+}
+
 export type Today =
   | { kind: 'no-plan' }
   | {
@@ -97,8 +107,9 @@ export type Today =
       exercises: TodayExercise[];
       workout: WorkoutRef | null;
       next: NextTraining | null;
+      missed: MissedTraining | null;
     }
-  | { kind: 'rest'; date: string; planName: string; next: NextTraining | null };
+  | { kind: 'rest'; date: string; planName: string; next: NextTraining | null; missed: MissedTraining | null };
 
 export interface WorkoutSummary {
   id: string;

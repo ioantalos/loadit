@@ -32,6 +32,27 @@
   line-height: 1.1;
 }
 
+.missed {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+
+  h2 {
+    font-size: 1.25rem;
+    letter-spacing: -0.02em;
+  }
+
+  .small {
+    font-size: 0.8125rem;
+  }
+}
+
+.missed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;
