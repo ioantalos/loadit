@@ -77,6 +77,52 @@ legend {
   gap: $space-4;
 }
 
+.folded {
+  padding: 0;
+}
+
+.day-toggle {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  width: 100%;
+  padding: $space-4 $space-5;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  text-align: left;
+
+  .icon {
+    flex: none;
+    margin-left: auto;
+    color: var(--text-3);
+  }
+}
+
+.folded-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  strong {
+    font-size: 1.125rem;
+    letter-spacing: -0.02em;
+  }
+
+  span {
+    overflow: hidden;
+    font-size: 0.875rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .small {
+    font-size: 0.8125rem;
+  }
+}
+
 .day-head {
   display: flex;
   align-items: center;

@@ -5,7 +5,7 @@ import * as z from 'zod/mini';
 import { ApiService, plansUrl } from '../../core/api.service';
 import { errorMessage } from '../../core/http';
 import type { AdminUser, Plan } from '../../shared/validation/api.types';
-import { planInput, type PlanInput } from '../../shared/validation/gym.schema';
+import { planDayInput, planInput, type PlanDayInput, type PlanInput } from '../../shared/validation/gym.schema';
 import { CatalogService } from '../../core/catalog.service';
 import { formatMuscles } from '../../core/format';
 import { MuscleMapComponent } from '../../shared/charts/muscle-map.component';
@@ -47,6 +47,23 @@ const order = (weekday: number) => (weekday + 6) % 7;
 const blankExercise = (): ExerciseDraft => ({ catalogId: null, name: '', note: '', sets: 3, reps: 10, weight: null, optional: false });
 const dayLabel = (i: number) => `Day ${String.fromCharCode(65 + i)}`;
 
+function dayInput(d: DayDraft): PlanDayInput {
+  return {
+    weekday: d.weekday,
+    name: d.name,
+    exercises: d.exercises
+      .filter((e) => e.catalogId || e.note.trim() || e.name.trim())
+      .map((e) => ({
+        catalogId: e.catalogId ?? '',
+        note: e.note.trim() || null,
+        targetSets: Math.round(e.sets ?? 0),
+        targetReps: Math.round(e.reps ?? 0),
+        targetWeight: e.weight,
+        optional: e.optional,
+      })),
+  };
+}
+
 @Component({
   selector: 'app-plan-editor-page',
   imports: [RouterLink, IconComponent, ExercisePickerComponent, MuscleMapComponent],
@@ -84,6 +101,9 @@ export class PlanEditorPageComponent {
   protected readonly days = signal<DayDraft[]>(this.spread(3, []));
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** Weekdays whose card is folded to a summary. */
+  protected readonly collapsed = signal<ReadonlySet<number>>(new Set());
+  protected readonly dayError = signal<{ weekday: number; message: string } | null>(null);
 
   protected readonly count = computed(() => this.days().length);
   protected readonly selected = computed(() => new Set(this.days().map((d) => d.weekday)));
@@ -95,6 +115,7 @@ export class PlanEditorPageComponent {
       if (!plan) return;
       untracked(() => {
         this.name.set(plan.name);
+        this.collapsed.set(new Set(plan.days.map((d) => d.weekday)));
         this.days.set(
           plan.days.map((d) => ({
             weekday: d.weekday,
@@ -214,30 +235,55 @@ export class PlanEditorPageComponent {
     this.days.update((days) => days.map((d, i) => (i === di ? fn(d) : d)));
   }
 
+  protected summary(d: DayDraft): string {
+    const chosen = d.exercises.filter((e) => e.catalogId);
+    const optional = chosen.filter((e) => e.optional).length;
+    const count = `${chosen.length - optional} ${chosen.length - optional === 1 ? 'exercise' : 'exercises'}`;
+    return optional ? `${count} + ${optional} optional` : count;
+  }
+
+  protected names(d: DayDraft): string {
+    return d.exercises
+      .filter((e) => e.catalogId)
+      .map((e) => e.name)
+      .join(' · ');
+  }
+
+  protected finishDay(di: number): void {
+    const day = this.days()[di];
+    if (!day) return;
+    const result = z.safeParse(planDayInput, dayInput(day));
+    if (!result.success) {
+      this.dayError.set({ weekday: day.weekday, message: result.error.issues[0]?.message ?? 'Please check this day.' });
+      return;
+    }
+    this.dayError.set(null);
+    this.collapsed.update((set) => new Set(set).add(day.weekday));
+    const next = this.days().find((d, i) => i > di && !this.collapsed().has(d.weekday));
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>(`#day-${day.weekday} .day-toggle`)?.focus({ preventScroll: true });
+      const target = document.getElementById(`day-${(next ?? day).weekday}`);
+      target?.scrollIntoView({ behavior: 'smooth', block: next ? 'start' : 'nearest' });
+    });
+  }
+
+  protected expandDay(weekday: number): void {
+    this.collapsed.update((set) => {
+      const next = new Set(set);
+      next.delete(weekday);
+      return next;
+    });
+  }
+
   protected async save(): Promise<void> {
     this.error.set(null);
-    const draft: PlanInput = {
-      name: this.name(),
-      days: this.days().map((d) => ({
-        weekday: d.weekday,
-        name: d.name,
-        exercises: d.exercises
-          .filter((e) => e.catalogId || e.note.trim() || e.name.trim())
-          .map((e) => ({
-            catalogId: e.catalogId ?? '',
-            note: e.note.trim() || null,
-            targetSets: Math.round(e.sets ?? 0),
-            targetReps: Math.round(e.reps ?? 0),
-            targetWeight: e.weight,
-            optional: e.optional,
-          })),
-      })),
-    };
+    const draft: PlanInput = { name: this.name(), days: this.days().map(dayInput) };
     const result = z.safeParse(planInput, draft);
     if (!result.success) {
       const issue = result.error.issues[0];
       const dayIndex = issue?.path[0] === 'days' && typeof issue.path[1] === 'number' ? issue.path[1] : null;
       const day = dayIndex !== null ? this.days()[dayIndex] : undefined;
+      if (day) this.expandDay(day.weekday);
       this.error.set(`${day ? `${day.name || WEEKDAY_LONG[day.weekday]}: ` : ''}${issue?.message ?? 'Please check the plan.'}`);
       return;
     }

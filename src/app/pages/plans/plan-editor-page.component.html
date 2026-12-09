@@ -49,7 +49,23 @@
     </section>
 
     @for (d of days(); track d.weekday; let di = $index) {
-      <section class="card day" [attr.aria-label]="long[d.weekday] + ' training'">
+      @if (collapsed().has(d.weekday)) {
+      <section class="card day folded" [id]="'day-' + d.weekday" [attr.aria-label]="long[d.weekday] + ' training'">
+        <button type="button" class="day-toggle" aria-expanded="false" (click)="expandDay(d.weekday)"
+          [attr.aria-label]="'Edit ' + long[d.weekday] + ': ' + (d.name || 'unnamed day')">
+          <span class="weekday-badge">{{ short[d.weekday] }}</span>
+          <span class="folded-text">
+            <strong>{{ d.name || 'Unnamed day' }}</strong>
+            <span class="muted">{{ summary(d) }}</span>
+            @if (names(d); as list) {
+              <span class="muted small">{{ list }}</span>
+            }
+          </span>
+          <app-icon name="edit" [size]="18" />
+        </button>
+      </section>
+      } @else {
+      <section class="card day" [id]="'day-' + d.weekday" [attr.aria-label]="long[d.weekday] + ' training'">
         <div class="day-head">
           <span class="weekday-badge">{{ short[d.weekday] }}</span>
           <input class="day-name" [value]="d.name" (input)="setDayName(di, $any($event.target).value)" maxlength="40"
@@ -120,7 +136,14 @@
         <button type="button" class="btn ghost small add" (click)="addExercise(di)">
           <app-icon name="plus" [size]="16" /> Add exercise
         </button>
+        @if (dayError()?.weekday === d.weekday) {
+          <p class="form-error" role="alert">{{ dayError()?.message }}</p>
+        }
+        <button type="button" class="btn secondary block" (click)="finishDay(di)">
+          <app-icon name="check" [size]="16" /> Done with {{ d.name || long[d.weekday] }}
+        </button>
       </section>
+      }
     }
 
     @if (error(); as message) {
