@@ -89,6 +89,7 @@ export const todayRoutes = new Hono<AppEnv>().get('/', async (c) => {
     day.exercises.map((e) => e.exerciseId),
     date,
     workout?.id ?? null,
+    { id: day.id, name: day.name },
   );
 
   return c.json<Today>({

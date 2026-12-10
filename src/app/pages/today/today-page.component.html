@@ -110,7 +110,7 @@
                 </div>
                 @if (e.last; as last) {
                   <p class="last">
-                    <span class="eyebrow">Last · {{ fmt.relative(last.date) }}</span>
+                    <span class="eyebrow">Last{{ last.dayName ? ' ' + last.dayName : '' }} · {{ fmt.relative(last.date) }}</span>
                     <span class="sets">{{ lastSummary(e) }}</span>
                   </p>
                 } @else {

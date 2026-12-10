@@ -213,7 +213,7 @@
             }
           </header>
           @if (e.last; as last) {
-            <p class="eyebrow">Last time · {{ fmt.relative(last.date) }}</p>
+            <p class="eyebrow">Last time{{ last.dayName ? ' · ' + last.dayName : '' }} · {{ fmt.relative(last.date) }}</p>
           }
           @if (e.progress && editable() && !done()) {
             <p class="level-up muted">{{ e.progress }}</p>

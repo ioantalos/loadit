@@ -71,6 +71,8 @@ export interface LoggedSet {
 
 export interface LastPerformance {
   date: string;
+  /** The plan day the sets were logged under, e.g. "Push 1". */
+  dayName: string | null;
   sets: LoggedSet[];
 }
 

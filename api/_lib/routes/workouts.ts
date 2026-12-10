@@ -100,7 +100,10 @@ async function loadDetail(userId: string, id: string): Promise<WorkoutDetail> {
     }
     entry.sets.push({ exerciseId: s.exerciseId, setNumber: s.setNumber, drop: s.drop, reps: s.reps, weight: s.weight });
   }
-  const last = await lastPerformance(userId, list.map((e) => e.exerciseId), w.date, w.id);
+  const last = await lastPerformance(userId, list.map((e) => e.exerciseId), w.date, w.id, {
+    id: w.planDayId,
+    name: w.dayName,
+  });
   for (const e of list) e.last = last.get(e.exerciseId) ?? null;
 
   return {
