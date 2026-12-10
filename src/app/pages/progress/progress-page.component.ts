@@ -8,12 +8,13 @@ import { LineChartComponent } from '../../shared/charts/line-chart.component';
 import type { Exercise, ExerciseStats, StatsSummary } from '../../shared/validation/api.types';
 import { SegmentedComponent, type SegmentOption } from '../../shared/ui/segmented.component';
 import { StatTileComponent } from '../../shared/ui/stat-tile.component';
+import { WeighInComponent } from '../../shared/ui/weigh-in.component';
 
 type Metric = 'topWeight' | 'e1rm' | 'volume' | 'maxReps' | 'totalReps';
 
 @Component({
   selector: 'app-progress-page',
-  imports: [RouterLink, LineChartComponent, BarChartComponent, SegmentedComponent, StatTileComponent],
+  imports: [RouterLink, LineChartComponent, BarChartComponent, SegmentedComponent, StatTileComponent, WeighInComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './progress-page.component.html',
   styleUrl: './progress-page.component.scss',

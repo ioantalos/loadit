@@ -231,6 +231,21 @@ export const workoutSets = pgTable(
 );
 
 // One-off reschedules: a plan day trained on another date than its weekday.
+/** One body-weight reading per user per day. Days without one are fine. */
+export const weighIns = pgTable(
+  'weigh_ins',
+  {
+    id: id(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    date: date({ mode: 'string' }).notNull(),
+    weight: doublePrecision().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex().on(t.userId, t.date)],
+);
+
 export const scheduleMoves = pgTable(
   'schedule_moves',
   {

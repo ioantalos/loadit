@@ -10,10 +10,11 @@ import { DotHeatmapComponent } from '../../shared/charts/dot-heatmap.component';
 import type { StatsSummary, Today, TodayExercise } from '../../shared/validation/api.types';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { StatTileComponent } from '../../shared/ui/stat-tile.component';
+import { WeighInComponent } from '../../shared/ui/weigh-in.component';
 
 @Component({
   selector: 'app-today-page',
-  imports: [RouterLink, IconComponent, StatTileComponent, DotHeatmapComponent],
+  imports: [RouterLink, IconComponent, StatTileComponent, DotHeatmapComponent, WeighInComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './today-page.component.html',
   styleUrl: './today-page.component.scss',

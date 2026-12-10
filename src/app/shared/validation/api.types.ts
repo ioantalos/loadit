@@ -197,6 +197,20 @@ export interface Profile {
   bodyWeight: number | null;
 }
 
+export interface WeighIn {
+  date: string;
+  weight: number;
+}
+
+export interface WeightLog {
+  /** The reading for the requested date, if logged. */
+  today: number | null;
+  /** The most recent reading before the requested date. */
+  previous: WeighIn | null;
+  /** Readings in the requested range, oldest first. */
+  points: WeighIn[];
+}
+
 export type UserRole = 'user' | 'admin';
 
 export interface AdminUser {

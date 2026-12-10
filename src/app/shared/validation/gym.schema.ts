@@ -124,8 +124,15 @@ export const workoutDurationInput = z.object({
   durationSec: z.int().check(z.minimum(60), z.maximum(24 * 3600)),
 });
 
+const bodyWeight = z.number('Enter your body weight in kg.').check(z.gte(20, 'Body weight looks too low.'), z.lte(400, 'Body weight looks too high.'));
+
 export const profileInput = z.object({
-  bodyWeight: z.nullable(z.number('Enter your body weight in kg.').check(z.gte(20, 'Body weight looks too low.'), z.lte(400, 'Body weight looks too high.'))),
+  bodyWeight: z.nullable(bodyWeight),
+});
+
+export const weighInInput = z.object({
+  date: isoDate,
+  weight: bodyWeight,
 });
 
 export const catalogExerciseInput = z
@@ -150,4 +157,5 @@ export type WorkoutSetInput = z.infer<typeof workoutSetInput>;
 export type WorkoutSaveInput = z.infer<typeof workoutSaveInput>;
 export type WorkoutDurationInput = z.infer<typeof workoutDurationInput>;
 export type ProfileInput = z.infer<typeof profileInput>;
+export type WeighInInput = z.infer<typeof weighInInput>;
 export type CatalogExerciseInput = z.infer<typeof catalogExerciseInput>;

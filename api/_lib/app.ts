@@ -8,6 +8,7 @@ import { planRoutes } from './routes/plans.js';
 import { profileRoutes } from './routes/profile.js';
 import { statsRoutes } from './routes/stats.js';
 import { todayRoutes } from './routes/today.js';
+import { weightRoutes } from './routes/weights.js';
 import { workoutRoutes } from './routes/workouts.js';
 
 export const app = new Hono<AppEnv>().basePath('/api');
@@ -20,6 +21,7 @@ app.use('/workouts/*', requireUser);
 app.use('/stats/*', requireUser);
 app.use('/catalog/*', requireUser);
 app.use('/profile/*', requireUser);
+app.use('/weights/*', requireUser);
 app.use('/admin/*', requireAdmin);
 
 app.route('/today', todayRoutes);
@@ -28,6 +30,7 @@ app.route('/workouts', workoutRoutes);
 app.route('/stats', statsRoutes);
 app.route('/catalog', catalogRoutes);
 app.route('/profile', profileRoutes);
+app.route('/weights', weightRoutes);
 app.route('/admin', adminRoutes);
 
 app.notFound((c) => c.json({ error: 'Not found.' }, 404));

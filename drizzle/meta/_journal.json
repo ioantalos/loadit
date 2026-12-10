@@ -64,6 +64,13 @@
       "when": 1796820880835,
       "tag": "0008_drops_and_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796916563265,
+      "tag": "0009_weigh_ins",
+      "breakpoints": true
     }
   ]
 }
