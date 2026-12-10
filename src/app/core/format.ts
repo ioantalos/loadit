@@ -41,3 +41,9 @@ export function formatMuscles(primary: Muscle | null, secondary: readonly Muscle
   const rest = secondary.map((m) => MUSCLE_LABELS[m].toLowerCase());
   return rest.length ? `${MUSCLE_LABELS[primary]} · ${rest.join(', ')}` : MUSCLE_LABELS[primary];
 }
+
+/** A number typed by hand, accepting a decimal comma ("32,5") as well as a point. NaN when it isn't one. */
+export function parseDecimal(raw: string): number {
+  const text = raw.trim().replace(',', '.');
+  return /^\d*\.?\d+$|^\d+\.$/.test(text) ? Number(text) : NaN;
+}

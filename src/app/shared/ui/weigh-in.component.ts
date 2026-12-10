@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import * as z from 'zod/mini';
 import { ApiService } from '../../core/api.service';
 import { daysBetween, formatMonthDay, todayIso } from '../../core/dates';
-import { formatNumber } from '../../core/format';
+import { formatNumber, parseDecimal } from '../../core/format';
 import { errorMessage } from '../../core/http';
 import { LineChartComponent } from '../charts/line-chart.component';
 import type { WeightLog } from '../validation/api.types';
@@ -52,7 +52,7 @@ const skipKey = (date: string) => `loadit.weigh-in.skip.${date}`;
           @if (l.today === null || editing()) {
             <form class="log" (submit)="$event.preventDefault(); save(field.value)">
               <label class="visually-hidden" for="weigh-input">Body weight in kg</label>
-              <input #field id="weigh-input" class="input" type="number" inputmode="decimal" min="20" max="400" step="any"
+              <input #field id="weigh-input" class="input" type="text" inputmode="decimal" autocomplete="off"
                 [value]="l.today ?? ''" [placeholder]="l.previous ? formatNumber(l.previous.weight) : 'kg'"
                 [attr.aria-invalid]="error() ? true : null" aria-describedby="weigh-status" />
               <span class="unit" aria-hidden="true">kg</span>
@@ -208,7 +208,7 @@ export class WeighInComponent {
   }
 
   protected async save(raw: string): Promise<void> {
-    const result = z.safeParse(weighInInput, { date: this.date, weight: raw.trim() === '' ? NaN : Number(raw) });
+    const result = z.safeParse(weighInInput, { date: this.date, weight: parseDecimal(raw) });
     if (!result.success) {
       this.error.set(result.error.issues[0]?.message ?? 'Enter your body weight in kg.');
       return;

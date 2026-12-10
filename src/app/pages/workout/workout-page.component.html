@@ -108,7 +108,7 @@
           {{ lastSet(e, si) ?? '—' }}
         </span>
         <span role="cell">
-          <input class="num-input" type="number" inputmode="decimal" min="0" step="any"
+          <input class="num-input" type="text" inputmode="decimal" autocomplete="off"
             [value]="e.bodyweight && !s.weight ? '' : (s.weight ?? '')" [placeholder]="e.bodyweight ? 'BW' : ''"
             [attr.aria-label]="who + (e.bodyweight ? ' added weight in kg, empty for bodyweight only' : ' weight in kg')"
             (change)="setValue(ei, si, 'weight', $any($event.target).value)" />
@@ -130,7 +130,7 @@
           <span class="num" role="cell" aria-hidden="true">↳</span>
           <span class="prev" role="cell">Drop {{ s.drops.length > 1 ? k + 1 : '' }} · {{ lastDrop(e, si, k) ?? '—' }}</span>
           <span role="cell">
-            <input class="num-input" type="number" inputmode="decimal" min="0" step="any"
+            <input class="num-input" type="text" inputmode="decimal" autocomplete="off"
               [value]="e.bodyweight && !d.weight ? '' : (d.weight ?? '')" [placeholder]="e.bodyweight ? 'BW' : ''"
               [attr.aria-label]="who + ' drop ' + (k + 1) + ' weight in kg'"
               (change)="setDropValue(ei, si, k, 'weight', $any($event.target).value)" />

@@ -116,7 +116,7 @@
                   } @else {
                     <span>kg <small>(opt.)</small></span>
                   }
-                  <input class="input" type="number" inputmode="decimal" min="0" step="any" [value]="e.weight ?? ''"
+                  <input class="input" type="text" inputmode="decimal" autocomplete="off" [value]="e.weight ?? ''"
                     [placeholder]="bw ? 'BW' : ''"
                     (change)="setExercise(di, ei, 'weight', $any($event.target).value)" />
                 </label>
