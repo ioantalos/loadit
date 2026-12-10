@@ -25,9 +25,10 @@ interface Draft {
   primaryMuscle: Muscle | null;
   secondaryMuscles: Muscle[];
   equipment: Equipment | null;
+  pair: boolean;
 }
 
-const blank = (): Draft => ({ id: null, name: '', aliases: '', primaryMuscle: null, secondaryMuscles: [], equipment: null });
+const blank = (): Draft => ({ id: null, name: '', aliases: '', primaryMuscle: null, secondaryMuscles: [], equipment: null, pair: true });
 
 @Component({
   selector: 'app-admin-exercises-page',
@@ -76,6 +77,7 @@ export class AdminExercisesPageComponent {
       primaryMuscle: e.primaryMuscle,
       secondaryMuscles: [...e.secondaryMuscles],
       equipment: e.equipment,
+      pair: e.pair,
     });
   }
 
@@ -107,6 +109,7 @@ export class AdminExercisesPageComponent {
       primaryMuscle: d.primaryMuscle,
       secondaryMuscles: d.secondaryMuscles,
       equipment: d.equipment,
+      pair: d.equipment === 'dumbbell' && d.pair,
     });
     if (!result.success) {
       this.error.set(result.error.issues[0]?.message ?? 'Please check the exercise.');

@@ -4,6 +4,7 @@ export interface Exercise {
   id: string;
   name: string;
   bodyweight: boolean;
+  pair: boolean;
 }
 
 export interface CatalogExercise {
@@ -13,6 +14,7 @@ export interface CatalogExercise {
   primaryMuscle: Muscle;
   secondaryMuscles: Muscle[];
   equipment: Equipment;
+  pair: boolean;
 }
 
 export interface ExerciseMuscles {
@@ -20,6 +22,8 @@ export interface ExerciseMuscles {
   secondaryMuscles: Muscle[];
   /** Bodyweight exercise: `weight` is the load added on top of the body. */
   bodyweight: boolean;
+  /** Done with two dumbbells: `weight` is per dumbbell, volume counts both. */
+  pair: boolean;
 }
 
 export interface PlanExercise extends ExerciseMuscles {

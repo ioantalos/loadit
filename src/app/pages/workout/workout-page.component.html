@@ -108,7 +108,7 @@
           {{ lastSet(e, si) ?? '—' }}
         </span>
         <span role="cell">
-          <input class="num-input" type="number" inputmode="decimal" min="0" step="0.5"
+          <input class="num-input" type="number" inputmode="decimal" min="0" step="any"
             [value]="e.bodyweight && !s.weight ? '' : (s.weight ?? '')" [placeholder]="e.bodyweight ? 'BW' : ''"
             [attr.aria-label]="who + (e.bodyweight ? ' added weight in kg, empty for bodyweight only' : ' weight in kg')"
             (change)="setValue(ei, si, 'weight', $any($event.target).value)" />
@@ -130,7 +130,7 @@
           <span class="num" role="cell" aria-hidden="true">↳</span>
           <span class="prev" role="cell">Drop {{ s.drops.length > 1 ? k + 1 : '' }} · {{ lastDrop(e, si, k) ?? '—' }}</span>
           <span role="cell">
-            <input class="num-input" type="number" inputmode="decimal" min="0" step="0.5"
+            <input class="num-input" type="number" inputmode="decimal" min="0" step="any"
               [value]="e.bodyweight && !d.weight ? '' : (d.weight ?? '')" [placeholder]="e.bodyweight ? 'BW' : ''"
               [attr.aria-label]="who + ' drop ' + (k + 1) + ' weight in kg'"
               (change)="setDropValue(ei, si, k, 'weight', $any($event.target).value)" />
@@ -150,13 +150,15 @@
       }
     </ng-template>
 
-    <ng-template #headRow let-bodyweight="bodyweight">
+    <ng-template #headRow let-bodyweight="bodyweight" let-pair="pair">
       <div class="row head" role="row">
         <span role="columnheader">Set</span>
         <span role="columnheader">Last</span>
         <span role="columnheader">
           @if (bodyweight) {
             <span title="Added weight in kg, on top of bodyweight">+kg</span>
+          } @else if (pair) {
+            <span title="Weight of one dumbbell">kg each</span>
           } @else {
             kg
           }
@@ -221,7 +223,7 @@
 
           @if (editable()) {
             <div class="sets" role="table" [attr.aria-label]="e.name + ' sets'">
-              <ng-container *ngTemplateOutlet="headRow; context: { bodyweight: e.bodyweight }" />
+              <ng-container *ngTemplateOutlet="headRow; context: { bodyweight: e.bodyweight, pair: e.pair }" />
               @for (s of e.sets; track $index; let si = $index) {
                 <ng-container *ngTemplateOutlet="setRows; context: { ei, si, tag: si + 1, named: false }" />
               }

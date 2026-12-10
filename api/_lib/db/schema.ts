@@ -104,6 +104,8 @@ export const exerciseCatalog = pgTable(
     primaryMuscle: muscle().notNull(),
     secondaryMuscles: muscle().array().notNull().default(sql`'{}'::muscle[]`),
     equipment: equipment().notNull(),
+    /** Done with a pair (two dumbbells): the logged weight is per side and volume counts both. */
+    pair: boolean().notNull().default(false),
     createdBy: text().references(() => user.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

@@ -1,7 +1,7 @@
 import { MUSCLE_LABELS, type Muscle } from '../shared/validation/gym.schema';
 
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
-const plain = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
+const plain = new Intl.NumberFormat('en', { maximumFractionDigits: 2 });
 
 export const formatNumber = (n: number) => plain.format(n);
 export const formatCompact = (n: number) => (Math.abs(n) >= 10_000 ? compact.format(n) : plain.format(n));

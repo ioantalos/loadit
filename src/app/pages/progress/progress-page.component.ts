@@ -56,9 +56,9 @@ export class ProgressPageComponent {
   });
 
   protected readonly fmt = { compact: formatCompact, number: formatNumber };
-  protected readonly kg = (v: number) => `${formatNumber(Math.round(v * 10) / 10)} kg`;
+  protected readonly kg = (v: number) => `${formatNumber(Math.round(v * 100) / 100)} kg`;
   protected readonly kgCompact = (v: number) => `${formatCompact(v)} kg`;
-  protected readonly added = (v: number) => formatLoad(Math.round(v * 10) / 10, true);
+  protected readonly added = (v: number) => formatLoad(Math.round(v * 100) / 100, true);
   protected readonly reps = (v: number) => `${formatNumber(v)} reps`;
   protected readonly metricFormat = computed(() => {
     if (this.isReps()) return this.reps;

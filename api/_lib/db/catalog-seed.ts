@@ -6,7 +6,11 @@ export interface SeedExercise {
   secondary: Muscle[];
   equipment: Equipment;
   aliases?: string[];
+  pair: boolean;
 }
+
+/** Dumbbell exercises done with a single dumbbell; every other dumbbell exercise uses a pair. */
+const SINGLE_DUMBBELL = new Set(['Goblet Squat', 'Dumbbell Overhead Triceps Extension']);
 
 const e = (name: string, primary: Muscle, secondary: Muscle[], equipment: Equipment, aliases: string[] = []): SeedExercise => ({
   name,
@@ -14,6 +18,7 @@ const e = (name: string, primary: Muscle, secondary: Muscle[], equipment: Equipm
   secondary,
   equipment,
   aliases,
+  pair: equipment === 'dumbbell' && !SINGLE_DUMBBELL.has(name),
 });
 
 export const CATALOG_SEED: SeedExercise[] = [

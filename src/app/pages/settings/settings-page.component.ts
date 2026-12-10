@@ -68,7 +68,7 @@ import { SegmentedComponent, type SegmentOption } from '../../shared/ui/segmente
         <h2 id="body" class="eyebrow">Body</h2>
         <label class="field">
           <span>Body weight (kg)</span>
-          <input class="input" type="number" inputmode="decimal" min="20" max="400" step="0.1" placeholder="e.g. 78"
+          <input class="input" type="number" inputmode="decimal" min="20" max="400" step="any" placeholder="e.g. 78"
             aria-describedby="body-hint body-status" [value]="profile.value()?.bodyWeight ?? ''" [disabled]="!profile.hasValue()"
             (change)="saveBodyWeight($any($event.target).value)" />
         </label>

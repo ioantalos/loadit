@@ -49,6 +49,7 @@ interface ExerciseState {
   primaryMuscle: WorkoutExercise['primaryMuscle'];
   secondaryMuscles: WorkoutExercise['secondaryMuscles'];
   bodyweight: boolean;
+  pair: boolean;
   optional: boolean;
   linkedToNext: boolean;
   target: string | null;
@@ -221,11 +222,12 @@ export class WorkoutPageComponent {
             primaryMuscle: e.primaryMuscle,
             secondaryMuscles: e.secondaryMuscles,
             bodyweight: e.bodyweight,
+            pair: e.pair,
             optional: e.optional,
             linkedToNext: e.linkedToNext,
             target:
               e.targetSets !== null
-                ? `${e.targetSets} × ${e.targetReps}${e.targetWeight !== null ? ` · ${formatLoad(e.targetWeight, e.bodyweight)}` : e.bodyweight ? ' · BW' : ''}${e.drops ? ` · ${e.drops} ${e.drops === 1 ? 'drop' : 'drops'}` : ''}`
+                ? `${e.targetSets} × ${e.targetReps}${e.targetWeight !== null ? ` · ${formatLoad(e.targetWeight, e.bodyweight)}${e.pair ? ' each' : ''}` : e.bodyweight ? ' · BW' : ''}${e.drops ? ` · ${e.drops} ${e.drops === 1 ? 'drop' : 'drops'}` : ''}`
                 : null,
             progress: progression(e),
             last: e.last,

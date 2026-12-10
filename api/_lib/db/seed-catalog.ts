@@ -25,6 +25,7 @@ await db
       primaryMuscle: item.primary,
       secondaryMuscles: item.secondary,
       equipment: item.equipment,
+      pair: item.pair,
     })),
   )
   .onConflictDoUpdate({
@@ -35,6 +36,7 @@ await db
       primaryMuscle: sql`excluded.primary_muscle`,
       secondaryMuscles: sql`excluded.secondary_muscles`,
       equipment: sql`excluded.equipment`,
+      pair: sql`excluded.pair`,
       updatedAt: sql`now()`,
     },
   });

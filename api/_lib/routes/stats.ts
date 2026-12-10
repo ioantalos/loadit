@@ -2,7 +2,7 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type { Exercise, ExerciseStats, StatsSummary } from '../../../src/app/shared/validation/api.types.js';
 import { addDays, startOfWeek } from '../dates.js';
-import { isBodyweight } from '../catalog.js';
+import { isBodyweight, isPair } from '../catalog.js';
 import { db, schema } from '../db/index.js';
 import { notFound, queryDate, type AppEnv } from '../http.js';
 import { setLoad } from '../volume.js';
@@ -88,7 +88,7 @@ export const statsRoutes = new Hono<AppEnv>()
   })
   .get('/exercises', async (c) => {
     const rows = await db
-      .select({ id: schema.exercises.id, name: schema.exercises.name, bodyweight: isBodyweight })
+      .select({ id: schema.exercises.id, name: schema.exercises.name, bodyweight: isBodyweight, pair: isPair })
       .from(schema.exercises)
       .leftJoin(schema.exerciseCatalog, eq(schema.exerciseCatalog.id, schema.exercises.catalogId))
       .where(
@@ -104,7 +104,7 @@ export const statsRoutes = new Hono<AppEnv>()
   .get('/exercises/:id', async (c) => {
     const userId = c.get('userId');
     const [exercise] = await db
-      .select({ id: schema.exercises.id, name: schema.exercises.name, bodyweight: isBodyweight })
+      .select({ id: schema.exercises.id, name: schema.exercises.name, bodyweight: isBodyweight, pair: isPair })
       .from(schema.exercises)
       .leftJoin(schema.exerciseCatalog, eq(schema.exerciseCatalog.id, schema.exercises.catalogId))
       .where(and(eq(schema.exercises.id, c.req.param('id')), eq(schema.exercises.userId, userId)));

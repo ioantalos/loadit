@@ -142,6 +142,8 @@ export const catalogExerciseInput = z
     primaryMuscle: z.enum(MUSCLES, 'Choose the primary muscle.'),
     secondaryMuscles: z.array(z.enum(MUSCLES)).check(z.maxLength(3, 'Choose at most 3 secondary muscles.')),
     equipment: z.enum(EQUIPMENT, 'Choose the equipment.'),
+    /** Dumbbell exercise done with two dumbbells. */
+    pair: z.optional(z.boolean()),
   })
   .check(
     z.refine((e) => !e.secondaryMuscles.includes(e.primaryMuscle), 'The primary muscle can’t also be secondary.'),

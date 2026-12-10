@@ -203,6 +203,10 @@ export class PlanEditorPageComponent {
     return !!catalogId && this.catalog.byId().get(catalogId)?.equipment === 'bodyweight';
   }
 
+  protected isPair(catalogId: string | null): boolean {
+    return !!catalogId && !!this.catalog.byId().get(catalogId)?.pair;
+  }
+
   protected setExercise(di: number, ei: number, field: 'note' | 'sets' | 'reps' | 'weight' | 'drops', raw: string): void {
     const value =
       field === 'note' ? raw : raw.trim() === '' ? null : Number.isFinite(Number(raw.replace(',', '.'))) ? Number(raw.replace(',', '.')) : null;

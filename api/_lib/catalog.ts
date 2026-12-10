@@ -14,6 +14,7 @@ export const slugify = (name: string) =>
     .replace(/^-+|-+$/g, '');
 
 export const isBodyweight = sql<boolean>`coalesce(${exerciseCatalog.equipment} = 'bodyweight', false)`;
+export const isPair = sql<boolean>`coalesce(${exerciseCatalog.pair}, false)`;
 
 const columns = {
   id: exerciseCatalog.id,
@@ -22,6 +23,7 @@ const columns = {
   primaryMuscle: exerciseCatalog.primaryMuscle,
   secondaryMuscles: exerciseCatalog.secondaryMuscles,
   equipment: exerciseCatalog.equipment,
+  pair: exerciseCatalog.pair,
 };
 
 export async function listCatalog(): Promise<CatalogExercise[]> {
@@ -31,7 +33,7 @@ export async function listCatalog(): Promise<CatalogExercise[]> {
 function values(input: CatalogExerciseInput) {
   const name = input.name.trim();
   const aliases = [...new Set(input.aliases.map((a) => a.trim()).filter((a) => a && a.toLowerCase() !== name.toLowerCase()))];
-  return { name, slug: slugify(name), aliases, primaryMuscle: input.primaryMuscle, secondaryMuscles: input.secondaryMuscles, equipment: input.equipment };
+  return { name, slug: slugify(name), aliases, primaryMuscle: input.primaryMuscle, secondaryMuscles: input.secondaryMuscles, equipment: input.equipment, pair: input.equipment === 'dumbbell' && (input.pair ?? true) };
 }
 
 async function assertNameFree(name: string, exceptId?: string) {

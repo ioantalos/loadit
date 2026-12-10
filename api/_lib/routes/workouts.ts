@@ -5,7 +5,7 @@ import { HTTPException } from 'hono/http-exception';
 import type { Page, WorkoutDetail, WorkoutExercise, WorkoutSummary } from '../../../src/app/shared/validation/api.types.js';
 import { missedWorkoutInput, workoutDurationInput, workoutSaveInput, workoutStartInput, type MissedWorkoutInput, type WorkoutSaveInput } from '../../../src/app/shared/validation/gym.schema.js';
 import { db, schema } from '../db/index.js';
-import { isBodyweight } from '../catalog.js';
+import { isBodyweight, isPair } from '../catalog.js';
 import { ownedExerciseIds } from '../exercises.js';
 import { body, notFound, type AppEnv } from '../http.js';
 import { lastPerformance } from '../last-performance.js';
@@ -47,6 +47,7 @@ async function loadDetail(userId: string, id: string): Promise<WorkoutDetail> {
       primaryMuscle: exerciseCatalog.primaryMuscle,
       secondaryMuscles: exerciseCatalog.secondaryMuscles,
       bodyweight: isBodyweight,
+      pair: isPair,
     })
     .from(workoutSets)
     .innerJoin(exercises, eq(exercises.id, workoutSets.exerciseId))
@@ -68,6 +69,7 @@ async function loadDetail(userId: string, id: string): Promise<WorkoutDetail> {
           primaryMuscle: exerciseCatalog.primaryMuscle,
           secondaryMuscles: exerciseCatalog.secondaryMuscles,
           bodyweight: isBodyweight,
+          pair: isPair,
         })
         .from(planExercises)
         .innerJoin(exercises, eq(exercises.id, planExercises.exerciseId))
@@ -93,6 +95,7 @@ async function loadDetail(userId: string, id: string): Promise<WorkoutDetail> {
         primaryMuscle: s.primaryMuscle,
         secondaryMuscles: s.secondaryMuscles ?? [],
         bodyweight: s.bodyweight,
+        pair: s.pair,
         sets: [],
         last: null,
       };

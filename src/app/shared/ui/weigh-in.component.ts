@@ -52,7 +52,7 @@ const skipKey = (date: string) => `loadit.weigh-in.skip.${date}`;
           @if (l.today === null || editing()) {
             <form class="log" (submit)="$event.preventDefault(); save(field.value)">
               <label class="visually-hidden" for="weigh-input">Body weight in kg</label>
-              <input #field id="weigh-input" class="input" type="number" inputmode="decimal" min="20" max="400" step="0.1"
+              <input #field id="weigh-input" class="input" type="number" inputmode="decimal" min="20" max="400" step="any"
                 [value]="l.today ?? ''" [placeholder]="l.previous ? formatNumber(l.previous.weight) : 'kg'"
                 [attr.aria-invalid]="error() ? true : null" aria-describedby="weigh-status" />
               <span class="unit" aria-hidden="true">kg</span>

@@ -46,6 +46,18 @@
               </select>
             </label>
           </div>
+          @if (d.equipment === 'dumbbell') {
+            <div class="pair">
+              <div>
+                <span id="pair-label">Two dumbbells</span>
+                <small class="muted" id="pair-hint">Weight is logged per dumbbell and counted twice in volume. Off for one-dumbbell moves like the goblet squat.</small>
+              </div>
+              <button type="button" class="switch small" role="switch" [attr.aria-checked]="d.pair"
+                aria-labelledby="pair-label" aria-describedby="pair-hint" (click)="patch({ pair: !d.pair })">
+                <span></span>
+              </button>
+            </div>
+          }
           <fieldset>
             <legend>Secondary muscles <small class="muted">(up to 3 · {{ d.secondaryMuscles.length }}/3)</small></legend>
             <div class="chips">
