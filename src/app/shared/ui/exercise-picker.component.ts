@@ -10,6 +10,7 @@ import {
   model,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { CatalogService } from '../../core/catalog.service';
@@ -29,7 +30,7 @@ const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, 
     <dialog #dialog class="picker" aria-labelledby="picker-title" (close)="open.set(false)">
       <div class="sheet">
         <header>
-          <h2 id="picker-title">Choose exercise</h2>
+          <h2 id="picker-title">{{ heading() }}</h2>
           <button type="button" class="icon-btn" aria-label="Close" (click)="open.set(false)">
             <app-icon name="close" [size]="20" />
           </button>
@@ -210,6 +211,9 @@ export class ExercisePickerComponent {
 
   readonly open = model(false);
   readonly selected = input<string | null>(null);
+  readonly heading = input('Choose exercise');
+  /** Muscle filter applied when the picker opens. */
+  readonly initialMuscle = input<Muscle | null>(null);
   readonly picked = output<CatalogExercise>();
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
@@ -243,7 +247,7 @@ export class ExercisePickerComponent {
       const dialog = this.dialog().nativeElement;
       if (this.open() && !dialog.open) {
         this.query.set('');
-        this.muscle.set(null);
+        this.muscle.set(untracked(this.initialMuscle));
         dialog.showModal();
         this.search().nativeElement.focus();
       } else if (!this.open() && dialog.open) {

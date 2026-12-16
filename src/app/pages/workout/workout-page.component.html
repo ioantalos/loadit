@@ -150,6 +150,25 @@
       }
     </ng-template>
 
+    <ng-template #swapControls let-ei="ei">
+      @let e = exercises()[ei]!;
+      @if (e.swappedFrom; as from) {
+        <p class="swapped">
+          Instead of {{ from.name }}
+          @if (canSwap(e)) {
+            · <button type="button" class="text-btn" [disabled]="swapBusy()" [attr.aria-label]="'Go back to ' + from.name"
+              (click)="swap(ei, null)">Undo</button>
+          }
+        </p>
+      }
+      @if (canSwap(e)) {
+        <button type="button" class="text-btn swap" [disabled]="swapBusy()" [attr.aria-label]="'Swap ' + e.name + ' for another exercise'"
+          (click)="swapping.set(ei)">
+          <app-icon name="swap" [size]="14" /> Swap exercise
+        </button>
+      }
+    </ng-template>
+
     <ng-template #headRow let-bodyweight="bodyweight" let-pair="pair">
       <div class="row head" role="row">
         <span role="columnheader">Set</span>
@@ -209,6 +228,7 @@
               @if (e.muscles) {
                 <p class="muscles">{{ e.muscles }}</p>
               }
+              <ng-container *ngTemplateOutlet="swapControls; context: { ei }" />
             </div>
             @if (e.target) {
               <span class="target">{{ e.target }}</span>
@@ -256,6 +276,7 @@
                   @if (m.progress && editable() && !done()) {
                     <p class="level-up muted">{{ m.progress }}</p>
                   }
+                  <ng-container *ngTemplateOutlet="swapControls; context: { ei: gi }" />
                 </div>
                 @if (m.target) {
                   <span class="target">{{ m.target }}</span>
@@ -380,5 +401,8 @@
         </button>
       }
     </div>
+
+    <app-exercise-picker heading="Swap exercise" [open]="swapping() !== null" (openChange)="!$event && swapping.set(null)"
+      [initialMuscle]="swapMuscle()" (picked)="pickSwap($event.id)" />
   }
 </div>

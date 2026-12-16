@@ -3,9 +3,9 @@ import { Hono } from 'hono';
 import type { BatchItem } from 'drizzle-orm/batch';
 import { HTTPException } from 'hono/http-exception';
 import type { Page, WorkoutDetail, WorkoutExercise, WorkoutSummary } from '../../../src/app/shared/validation/api.types.js';
-import { missedWorkoutInput, workoutDurationInput, workoutSaveInput, workoutStartInput, type MissedWorkoutInput, type WorkoutSaveInput } from '../../../src/app/shared/validation/gym.schema.js';
+import { missedWorkoutInput, workoutDurationInput, workoutSaveInput, workoutStartInput, workoutSwapInput, type MissedWorkoutInput, type WorkoutSaveInput } from '../../../src/app/shared/validation/gym.schema.js';
 import { db, schema } from '../db/index.js';
-import { isBodyweight, isPair } from '../catalog.js';
+import { ensureUserExercises, isBodyweight, isPair } from '../catalog.js';
 import { ownedExerciseIds } from '../exercises.js';
 import { body, notFound, type AppEnv } from '../http.js';
 import { lastPerformance } from '../last-performance.js';
@@ -14,7 +14,7 @@ import { loadMoves, shiftFrom } from '../schedule.js';
 import { loadPlan } from './plans.js';
 import { setLoad } from '../volume.js';
 
-const { workouts, workoutSets, planDays, planExercises, plans, exercises, exerciseCatalog, scheduleMoves } = schema;
+const { workouts, workoutSets, workoutSwaps, planDays, planExercises, plans, exercises, exerciseCatalog, scheduleMoves } = schema;
 
 type Batch = [BatchItem<'pg'>, ...BatchItem<'pg'>[]];
 const PAGE = 20;
@@ -78,7 +78,16 @@ async function loadDetail(userId: string, id: string): Promise<WorkoutDetail> {
         .orderBy(asc(planExercises.position))
     : [];
 
-  const list: WorkoutExercise[] = targets.map((t) => ({ ...t, secondaryMuscles: t.secondaryMuscles ?? [], sets: [], last: null }));
+  const swaps = new Map((await loadSwaps(id)).map(({ fromExerciseId, ...to }) => [fromExerciseId, to]));
+
+  const list: WorkoutExercise[] = targets.map((t) => {
+    const planned: WorkoutExercise = { ...t, secondaryMuscles: t.secondaryMuscles ?? [], swappedFrom: null, sets: [], last: null };
+    const to = swaps.get(t.exerciseId);
+    // The plan's note and weight belong to the planned exercise; sets, reps and grouping still apply.
+    return to
+      ? { ...planned, ...to, secondaryMuscles: to.secondaryMuscles ?? [], note: null, targetWeight: null, swappedFrom: { exerciseId: t.exerciseId, name: t.name } }
+      : planned;
+  });
   for (const s of sets) {
     let entry = list.find((e) => e.exerciseId === s.exerciseId);
     if (!entry) {
@@ -92,6 +101,7 @@ async function loadDetail(userId: string, id: string): Promise<WorkoutDetail> {
         optional: false,
         drops: 0,
         linkedToNext: false,
+        swappedFrom: null,
         primaryMuscle: s.primaryMuscle,
         secondaryMuscles: s.secondaryMuscles ?? [],
         bodyweight: s.bodyweight,
@@ -123,6 +133,23 @@ async function loadDetail(userId: string, id: string): Promise<WorkoutDetail> {
     notes: w.notes,
     exercises: list,
   };
+}
+
+async function loadSwaps(workoutId: string) {
+  return db
+    .select({
+      fromExerciseId: workoutSwaps.fromExerciseId,
+      exerciseId: workoutSwaps.toExerciseId,
+      name: exercises.name,
+      primaryMuscle: exerciseCatalog.primaryMuscle,
+      secondaryMuscles: exerciseCatalog.secondaryMuscles,
+      bodyweight: isBodyweight,
+      pair: isPair,
+    })
+    .from(workoutSwaps)
+    .innerJoin(exercises, eq(exercises.id, workoutSwaps.toExerciseId))
+    .leftJoin(exerciseCatalog, eq(exerciseCatalog.id, exercises.catalogId))
+    .where(eq(workoutSwaps.workoutId, workoutId));
 }
 
 async function saveSets(userId: string, id: string, input: WorkoutSaveInput, complete: boolean) {
@@ -292,6 +319,39 @@ export const workoutRoutes = new Hono<AppEnv>()
       .where(eq(workouts.id, id))
       .returning({ timerStartedAt: workouts.timerStartedAt });
     return c.json({ timerStartedAt: row?.timerStartedAt?.toISOString() ?? null });
+  })
+  .post('/:id/swap', async (c) => {
+    const userId = c.get('userId');
+    const id = c.req.param('id');
+    const input = await body(c, workoutSwapInput);
+    const w = await ownedWorkout(userId, id);
+    if (w.status === 'done') throw new HTTPException(409, { message: 'This workout is already finished.' });
+    const planned = w.planDayId
+      ? (await db.select({ id: planExercises.exerciseId }).from(planExercises).where(eq(planExercises.planDayId, w.planDayId))).map((p) => p.id)
+      : [];
+    if (!planned.includes(input.exerciseId)) throw new HTTPException(400, { message: 'This exercise is not part of the plan.' });
+
+    const swaps = new Map((await loadSwaps(id)).map((s) => [s.fromExerciseId, s.exerciseId]));
+    const current = swaps.get(input.exerciseId) ?? input.exerciseId;
+    const next = input.catalogId ? (await ensureUserExercises(userId, [input.catalogId])).get(input.catalogId)! : input.exerciseId;
+    if (next === current) return c.json(await loadDetail(userId, id));
+
+    const others = planned.filter((p) => p !== input.exerciseId).map((p) => swaps.get(p) ?? p);
+    if (others.includes(next)) throw new HTTPException(409, { message: 'That exercise is already in this workout.' });
+    const [logged] = await db
+      .select({ id: workoutSets.id })
+      .from(workoutSets)
+      .where(and(eq(workoutSets.workoutId, id), eq(workoutSets.exerciseId, current)))
+      .limit(1);
+    if (logged) throw new HTTPException(409, { message: 'Untick the logged sets before swapping this exercise.' });
+
+    const remove = db.delete(workoutSwaps).where(and(eq(workoutSwaps.workoutId, id), eq(workoutSwaps.fromExerciseId, input.exerciseId)));
+    await db.batch(
+      next === input.exerciseId
+        ? [remove]
+        : [remove, db.insert(workoutSwaps).values({ workoutId: id, fromExerciseId: input.exerciseId, toExerciseId: next })],
+    );
+    return c.json(await loadDetail(userId, id));
   })
   .put('/:id/duration', async (c) => {
     const userId = c.get('userId');

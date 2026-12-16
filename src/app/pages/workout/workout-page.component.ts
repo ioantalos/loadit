@@ -21,6 +21,7 @@ import { errorMessage } from '../../core/http';
 import type { LoggedSet, WorkoutDetail, WorkoutExercise } from '../../shared/validation/api.types';
 import type { WorkoutSaveInput } from '../../shared/validation/gym.schema';
 import { MuscleMapComponent } from '../../shared/charts/muscle-map.component';
+import { ExercisePickerComponent } from '../../shared/ui/exercise-picker.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 
 interface DropRow {
@@ -52,6 +53,7 @@ interface ExerciseState {
   pair: boolean;
   optional: boolean;
   linkedToNext: boolean;
+  swappedFrom: WorkoutExercise['swappedFrom'];
   target: string | null;
   /** Every target rep was hit last time: time to add load. */
   progress: string | null;
@@ -110,9 +112,34 @@ function initialSets(e: WorkoutExercise): SetRow[] {
   return rows;
 }
 
+function toState(e: WorkoutExercise): ExerciseState {
+  return {
+    exerciseId: e.exerciseId,
+    name: e.name,
+    note: e.note,
+    muscles: formatMuscles(e.primaryMuscle, e.secondaryMuscles),
+    primaryMuscle: e.primaryMuscle,
+    secondaryMuscles: e.secondaryMuscles,
+    bodyweight: e.bodyweight,
+    pair: e.pair,
+    optional: e.optional,
+    linkedToNext: e.linkedToNext,
+    swappedFrom: e.swappedFrom,
+    target:
+      e.targetSets !== null
+        ? `${e.targetSets} × ${e.targetReps}${e.targetWeight !== null ? ` · ${formatLoad(e.targetWeight, e.bodyweight)}${e.pair ? ' each' : ''}` : e.bodyweight ? ' · BW' : ''}${e.drops ? ` · ${e.drops} ${e.drops === 1 ? 'drop' : 'drops'}` : ''}`
+        : null,
+    progress: progression(e),
+    last: e.last,
+    sets: initialSets(e),
+  };
+}
+
+const plannedId = (e: ExerciseState) => e.swappedFrom?.exerciseId ?? e.exerciseId;
+
 @Component({
   selector: 'app-workout-page',
-  imports: [RouterLink, NgTemplateOutlet, IconComponent, MuscleMapComponent],
+  imports: [RouterLink, NgTemplateOutlet, IconComponent, MuscleMapComponent, ExercisePickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './workout-page.component.html',
   styleUrl: './workout-page.component.scss',
@@ -195,6 +222,14 @@ export class WorkoutPageComponent {
     return blocks;
   });
 
+  /** Index of the exercise being swapped while the picker is open. */
+  protected readonly swapping = signal<number | null>(null);
+  protected readonly swapBusy = signal(false);
+  protected readonly swapMuscle = computed(() => {
+    const ei = this.swapping();
+    return ei === null ? null : (this.exercises()[ei]?.primaryMuscle ?? null);
+  });
+
   protected readonly needsBodyWeight = computed(
     () => this.workout.value()?.bodyWeight === null && this.exercises().some((e) => e.bodyweight),
   );
@@ -212,29 +247,7 @@ export class WorkoutPageComponent {
     effect(() => {
       const w = this.workout.value();
       if (!w) return;
-      untracked(() =>
-        this.exercises.set(
-          w.exercises.map((e) => ({
-            exerciseId: e.exerciseId,
-            name: e.name,
-            note: e.note,
-            muscles: formatMuscles(e.primaryMuscle, e.secondaryMuscles),
-            primaryMuscle: e.primaryMuscle,
-            secondaryMuscles: e.secondaryMuscles,
-            bodyweight: e.bodyweight,
-            pair: e.pair,
-            optional: e.optional,
-            linkedToNext: e.linkedToNext,
-            target:
-              e.targetSets !== null
-                ? `${e.targetSets} × ${e.targetReps}${e.targetWeight !== null ? ` · ${formatLoad(e.targetWeight, e.bodyweight)}${e.pair ? ' each' : ''}` : e.bodyweight ? ' · BW' : ''}${e.drops ? ` · ${e.drops} ${e.drops === 1 ? 'drop' : 'drops'}` : ''}`
-                : null,
-            progress: progression(e),
-            last: e.last,
-            sets: initialSets(e),
-          })),
-        ),
-      );
+      untracked(() => this.exercises.set(w.exercises.map(toState)));
     });
     effect((onCleanup) => {
       const running = (!this.done() && this.timerStartedAt() !== null) || this.rest().start !== null;
@@ -329,6 +342,37 @@ export class WorkoutPageComponent {
     const main = this.lastMain(e, index);
     const d = main ? dropsOf(e.last?.sets ?? [], main.setNumber)[k] : undefined;
     return d ? formatSet(d.reps, d.weight, e.bodyweight) : null;
+  }
+
+  /** A planned exercise not started yet can be done as another one, e.g. when the machine is taken. */
+  protected canSwap(e: ExerciseState): boolean {
+    return !this.done() && e.target !== null && !e.sets.some((s) => s.done);
+  }
+
+  protected async swap(ei: number, catalogId: string | null): Promise<void> {
+    const e = this.exercises()[ei];
+    if (!e || this.swapBusy()) return;
+    const planned = plannedId(e);
+    this.swapBusy.set(true);
+    this.error.set(null);
+    try {
+      if (this.dirty) {
+        clearTimeout(this.timer);
+        await this.persist();
+      }
+      const detail = await this.api.swapExercise(this.id(), { exerciseId: planned, catalogId });
+      const next = detail.exercises.find((x) => (x.swappedFrom?.exerciseId ?? x.exerciseId) === planned);
+      if (next) this.exercises.update((list) => list.map((x) => (plannedId(x) === planned ? toState(next) : x)));
+    } catch (err) {
+      this.error.set(errorMessage(err));
+    } finally {
+      this.swapBusy.set(false);
+    }
+  }
+
+  protected pickSwap(catalogId: string): void {
+    const ei = this.swapping();
+    if (ei !== null) void this.swap(ei, catalogId);
   }
 
   protected range(n: number): number[] {

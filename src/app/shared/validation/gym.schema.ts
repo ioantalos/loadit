@@ -120,6 +120,12 @@ export const workoutSaveInput = z.object({
   notes: z.optional(z.nullable(z.string().check(z.maxLength(1000)))),
 });
 
+/** Swap a planned exercise for a library one in this workout; `catalogId: null` goes back to the plan. */
+export const workoutSwapInput = z.object({
+  exerciseId: z.string().check(z.minLength(1)),
+  catalogId: z.nullable(z.string().check(z.minLength(1))),
+});
+
 export const workoutDurationInput = z.object({
   durationSec: z.int().check(z.minimum(60), z.maximum(24 * 3600)),
 });
@@ -157,6 +163,7 @@ export type WorkoutStartInput = z.infer<typeof workoutStartInput>;
 export type MissedWorkoutInput = z.infer<typeof missedWorkoutInput>;
 export type WorkoutSetInput = z.infer<typeof workoutSetInput>;
 export type WorkoutSaveInput = z.infer<typeof workoutSaveInput>;
+export type WorkoutSwapInput = z.infer<typeof workoutSwapInput>;
 export type WorkoutDurationInput = z.infer<typeof workoutDurationInput>;
 export type ProfileInput = z.infer<typeof profileInput>;
 export type WeighInInput = z.infer<typeof weighInInput>;

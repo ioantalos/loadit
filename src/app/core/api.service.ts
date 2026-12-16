@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { CatalogExercise, Plan, Profile, WeighIn, WorkoutDetail } from '../shared/validation/api.types';
-import type { CatalogExerciseInput, MissedWorkoutInput, PlanInput, ProfileInput, WeighInInput, WorkoutSaveInput, WorkoutStartInput } from '../shared/validation/gym.schema';
+import type { CatalogExerciseInput, MissedWorkoutInput, PlanInput, ProfileInput, WeighInInput, WorkoutSaveInput, WorkoutStartInput, WorkoutSwapInput } from '../shared/validation/gym.schema';
 
 /** Plan endpoints for the signed-in user, or for another user when an admin passes `userId`. */
 export const plansUrl = (userId?: string) => (userId ? `/api/admin/users/${userId}/plans` : '/api/plans');
@@ -57,6 +57,10 @@ export class ApiService {
 
   saveWorkout(id: string, input: WorkoutSaveInput) {
     return firstValueFrom(this.http.put(`/api/workouts/${id}`, input));
+  }
+
+  swapExercise(id: string, input: WorkoutSwapInput) {
+    return firstValueFrom(this.http.post<WorkoutDetail>(`/api/workouts/${id}/swap`, input));
   }
 
   startWorkoutTimer(id: string) {

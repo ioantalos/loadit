@@ -8,6 +8,7 @@ import {
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -230,6 +231,23 @@ export const workoutSets = pgTable(
     weight: doublePrecision().notNull(),
   },
   (t) => [index().on(t.workoutId), index().on(t.exerciseId)],
+);
+
+/** A planned exercise done as another one in a single workout, e.g. when the machine is taken. */
+export const workoutSwaps = pgTable(
+  'workout_swaps',
+  {
+    workoutId: text()
+      .notNull()
+      .references(() => workouts.id, { onDelete: 'cascade' }),
+    fromExerciseId: text()
+      .notNull()
+      .references(() => exercises.id, { onDelete: 'cascade' }),
+    toExerciseId: text()
+      .notNull()
+      .references(() => exercises.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.workoutId, t.fromExerciseId] })],
 );
 
 // One-off reschedules: a plan day trained on another date than its weekday.

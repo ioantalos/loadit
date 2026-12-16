@@ -144,6 +144,8 @@ export interface WorkoutExercise extends ExerciseMuscles {
   optional: boolean;
   drops: number;
   linkedToNext: boolean;
+  /** The planned exercise this one replaces in this workout. */
+  swappedFrom: { exerciseId: string; name: string } | null;
   sets: LoggedSet[];
   last: LastPerformance | null;
 }
