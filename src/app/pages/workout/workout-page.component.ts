@@ -344,9 +344,9 @@ export class WorkoutPageComponent {
     return d ? formatSet(d.reps, d.weight, e.bodyweight) : null;
   }
 
-  /** A planned exercise not started yet can be done as another one, e.g. when the machine is taken. */
+  /** A planned exercise can be done as another one, e.g. when the machine is taken. */
   protected canSwap(e: ExerciseState): boolean {
-    return !this.done() && e.target !== null && !e.sets.some((s) => s.done);
+    return this.editable() && e.target !== null;
   }
 
   protected async swap(ei: number, catalogId: string | null): Promise<void> {
@@ -356,13 +356,17 @@ export class WorkoutPageComponent {
     this.swapBusy.set(true);
     this.error.set(null);
     try {
-      if (this.dirty) {
+      if (this.dirty && !this.done()) {
         clearTimeout(this.timer);
         await this.persist();
       }
       const detail = await this.api.swapExercise(this.id(), { exerciseId: planned, catalogId });
       const next = detail.exercises.find((x) => (x.swappedFrom?.exerciseId ?? x.exerciseId) === planned);
-      if (next) this.exercises.update((list) => list.map((x) => (plannedId(x) === planned ? toState(next) : x)));
+      if (!next) return;
+      const swapped = toState(next);
+      // Logged sets move to the new exercise; keep the rows as edited here (not saved yet when editing history).
+      const keep = e.sets.some((s) => s.done);
+      this.exercises.update((list) => list.map((x) => (plannedId(x) === planned ? { ...swapped, sets: keep ? x.sets : swapped.sets } : x)));
     } catch (err) {
       this.error.set(errorMessage(err));
     } finally {

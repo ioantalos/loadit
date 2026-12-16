@@ -325,7 +325,6 @@ export const workoutRoutes = new Hono<AppEnv>()
     const id = c.req.param('id');
     const input = await body(c, workoutSwapInput);
     const w = await ownedWorkout(userId, id);
-    if (w.status === 'done') throw new HTTPException(409, { message: 'This workout is already finished.' });
     const planned = w.planDayId
       ? (await db.select({ id: planExercises.exerciseId }).from(planExercises).where(eq(planExercises.planDayId, w.planDayId))).map((p) => p.id)
       : [];
@@ -338,19 +337,13 @@ export const workoutRoutes = new Hono<AppEnv>()
 
     const others = planned.filter((p) => p !== input.exerciseId).map((p) => swaps.get(p) ?? p);
     if (others.includes(next)) throw new HTTPException(409, { message: 'That exercise is already in this workout.' });
-    const [logged] = await db
-      .select({ id: workoutSets.id })
-      .from(workoutSets)
-      .where(and(eq(workoutSets.workoutId, id), eq(workoutSets.exerciseId, current)))
-      .limit(1);
-    if (logged) throw new HTTPException(409, { message: 'Untick the logged sets before swapping this exercise.' });
-
-    const remove = db.delete(workoutSwaps).where(and(eq(workoutSwaps.workoutId, id), eq(workoutSwaps.fromExerciseId, input.exerciseId)));
-    await db.batch(
-      next === input.exerciseId
-        ? [remove]
-        : [remove, db.insert(workoutSwaps).values({ workoutId: id, fromExerciseId: input.exerciseId, toExerciseId: next })],
-    );
+    // Sets already logged were done as the new exercise.
+    const batch: Batch = [
+      db.delete(workoutSwaps).where(and(eq(workoutSwaps.workoutId, id), eq(workoutSwaps.fromExerciseId, input.exerciseId))),
+      db.update(workoutSets).set({ exerciseId: next }).where(and(eq(workoutSets.workoutId, id), eq(workoutSets.exerciseId, current))),
+    ];
+    if (next !== input.exerciseId) batch.push(db.insert(workoutSwaps).values({ workoutId: id, fromExerciseId: input.exerciseId, toExerciseId: next }));
+    await db.batch(batch);
     return c.json(await loadDetail(userId, id));
   })
   .put('/:id/duration', async (c) => {
